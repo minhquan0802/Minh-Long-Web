@@ -1,0 +1,106 @@
+# Kiểm tra code rồi đưa theme + plugin lên host (bản thử https://minhquan0802.id.vn).
+#
+# - Mỗi lần push / pull request: kiểm tra cú pháp PHP 8.4 (giống host) và JS.
+# - Push lên nhánh main mà kiểm tra đạt: rsync theme "minhlong" và plugin "minhlong-bang-gia" lên host qua SSH.
+#   Chỉ đụng 2 thư mục đó; database, ảnh tải lên, plugin khác, wp-config trên host giữ nguyên.
+# - Chạy tay: tab Actions → "Kiểm tra & triển khai" → Run workflow.
+#
+# Secrets cần có (Settings → Secrets and variables → Actions):
+#   DEPLOY_SSH_KEY      khoá SSH riêng (đã cấp quyền trên host)
+#   DEPLOY_KNOWN_HOSTS  dấu vân tay máy chủ (ssh-keyscan -p <cổng> <IP>)
+#   DEPLOY_HOST         user@IP
+#   DEPLOY_PORT         cổng SSH
+name: Kiểm tra & triển khai
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wordpress/themes/minhlong/**'
+      - 'wordpress/plugins/minhlong-bang-gia/**'
+      - '.github/workflows/trien-khai.yml'
+  pull_request:
+    paths:
+      - 'wordpress/themes/minhlong/**'
+      - 'wordpress/plugins/minhlong-bang-gia/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kiem-tra:
+    name: Kiểm tra cú pháp
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cài PHP 8.4 (giống host)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: none
+
+      - name: Kiểm tra cú pháp PHP
+        run: |
+          loi=0
+          while IFS= read -r -d '' f; do
+            php -l "$f" > /dev/null || loi=1
+          done < <(find wordpress/themes/minhlong wordpress/plugins/minhlong-bang-gia -name '*.php' -print0)
+          exit $loi
+
+      - name: Kiểm tra cú pháp JS
+        run: |
+          find wordpress/themes/minhlong wordpress/plugins/minhlong-bang-gia -name '*.js' -print0 \
+            | xargs -0 -r -n1 node --check
+
+  trien-khai:
+    name: Đưa lên host
+    needs: kiem-tra
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: trien-khai-host
+      cancel-in-progress: false
+    environment:
+      name: ban-thu
+      url: https://minhquan0802.id.vn
+    env:
+      DICH: minhquan0802.id.vn/wp-content
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chuẩn bị SSH
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+
+      - name: Đồng bộ theme + plugin
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          SSH="ssh -p $PORT -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          for d in themes/minhlong plugins/minhlong-bang-gia; do
+            rsync -rlptz --delete --exclude='.DS_Store' --exclude='Thumbs.db' -e "$SSH" \
+              "wordpress/$d/" "$HOST:$DICH/$d/"
+          done
+          $SSH "$HOST" "cd minhquan0802.id.vn && wp cache flush --quiet && wp plugin is-active minhlong-bang-gia && echo 'Theme: '\$(wp theme list --status=active --field=name)"
+
+      - name: Kiểm tra web còn chạy
+        run: |
+          for u in / /san-pham/; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://minhquan0802.id.vn$u")
+            echo "$u → $code"
+            [ "$code" = 200 ] || exit 1
+          done
+
+      - name: Dọn khoá
+        if: always()
+        run: rm -f ~/.ssh/deploy
