@@ -1,6 +1,27 @@
 # Nhập bảng giá nhà cung cấp hàng loạt — kế hoạch
 
-> Trạng thái: **đã chốt, chuẩn bị code giai đoạn 1** (21/12/2026). Xem mục "Đã chốt".
+> Trạng thái: **giai đoạn 1 đã code** — plugin `wordpress/plugins/minhlong-bang-gia/` (21/12/2026).
+> Đã thử trên bản web riêng (cổng 3100), chưa chạy trên web chính.
+
+## Cách dùng hằng tháng (trong thư mục `wordpress/`, Git Bash)
+
+1. Bỏ file Excel mới của nhà cung cấp vào `excel/` (tên file phải có tên hãng: `HIKVISION…`, `IMOU…`).
+2. Xem trước (không ghi gì): xuất `excel/xem-truoc/san-pham.csv` để mở bằng Excel kiểm tra tên, giá, danh mục.
+   ```bash
+   MSYS_NO_PATHCONV=1 docker compose run --rm cli php -d memory_limit=1024M /usr/local/bin/wp ml-gia xem-truoc /excel/HIKVISION*.xlsx /excel/IMOU*.xlsx
+   ```
+3. Tải ảnh chính hãng Hikvision (khách cho phép; ảnh đã có thì bỏ qua; ~1 giây / ảnh):
+   ```bash
+   MSYS_NO_PATHCONV=1 docker compose run --rm cli php -d memory_limit=512M /usr/local/bin/wp ml-gia anh-hikvision /excel/HIKVISION*.xlsx
+   ```
+4. Tính trước thay đổi (bỏ `--xac-nhan`), rồi ghi thật (tạo mốc khôi phục trước khi ghi):
+   ```bash
+   MSYS_NO_PATHCONV=1 docker compose run --rm cli php -d memory_limit=1024M /usr/local/bin/wp ml-gia nhap /excel/HIKVISION*.xlsx /excel/IMOU*.xlsx --anh-that=/excel/anh-that --xac-nhan
+   ```
+   Lần đầu thêm `--xoa-hang-mau` để xoá 30 sản phẩm demo.
+
+Ảnh: ảnh thật trong `excel/anh-that/` (tên file = mã) luôn được ưu tiên và tự thay "ảnh tạm" lấy từ Excel;
+ảnh nhân viên tự gắn trong admin thì không bị đụng tới. Mã không tìm thấy ảnh hãng: `excel/anh-that/khong-thay.txt`.
 
 ## Vấn đề
 

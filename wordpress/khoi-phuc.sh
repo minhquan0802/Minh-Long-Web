@@ -41,6 +41,12 @@ tail -n +2 "$B/plugins.csv" | tr -d '\r' | while IFS=, read -r name version; do
 done
 wp plugin activate $(tr -d '\r' < "$B/plugins-active.txt" | tr '\n' ' ')
 
+echo "== Gói tiếng Việt (WordPress + plugin)"
+wp language core install vi --activate < /dev/null || true
+wp language plugin install --all vi < /dev/null || true
+wp language core update < /dev/null || true
+wp language plugin update --all < /dev/null || true
+
 echo "== Nạp ảnh (uploads)"
 docker compose exec -T wordpress sh -c 'rm -rf /var/www/html/wp-content/uploads && tar -xzf - -C /var/www/html/wp-content && chown -R www-data:www-data /var/www/html/wp-content/uploads' < "$B/uploads.tar.gz"
 

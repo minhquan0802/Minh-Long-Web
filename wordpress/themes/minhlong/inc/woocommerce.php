@@ -200,6 +200,74 @@ add_filter('woocommerce_output_related_products_args', function ($args) {
 
 /* ---------- Danh sách sản phẩm ---------- */
 
+// Ảnh thẻ sản phẩm giữ nguyên tỉ lệ (không cắt vuông): switch, đầu ghi… hình dài không bị mất hai đầu
+add_filter('pre_option_woocommerce_thumbnail_cropping', function () {
+    return 'uncropped';
+});
+
+// Ô sắp xếp: chữ tiếng Việt gọn; bỏ "theo đánh giá" (web tắt đánh giá)
+add_filter('woocommerce_catalog_orderby', function () {
+    return array(
+        'menu_order' => 'Mặc định',
+        'popularity' => 'Phổ biến nhất',
+        'date'       => 'Mới nhất',
+        'price'      => 'Giá: thấp → cao',
+        'price-desc' => 'Giá: cao → thấp',
+    );
+});
+
+// Sắp theo giá: hàng "Liên hệ" (chưa có giá) luôn xếp cuối, không chen lên đầu danh sách
+add_filter('posts_clauses', function ($clauses, $q) {
+    if (!is_admin() && $q->is_main_query() && strpos($clauses['orderby'], 'wc_product_meta_lookup.min_price') !== false) {
+        $clauses['orderby'] = '(wc_product_meta_lookup.min_price IS NULL OR wc_product_meta_lookup.min_price = 0) ASC, ' . $clauses['orderby'];
+    }
+    // Đang lọc theo giá: bỏ hàng "Liên hệ" (WooCommerce lưu giá 0 nên lọt vào khoảng "< 1 triệu")
+    if (!is_admin() && $q->is_main_query() && (isset($_GET['min_price']) || isset($_GET['max_price'])) && strpos($clauses['join'], 'wc_product_meta_lookup') !== false) {
+        $clauses['where'] .= ' AND wc_product_meta_lookup.min_price > 0 ';
+    }
+    return $clauses;
+}, 20, 2);
+
+/** Khoảng giá cho bộ lọc "Theo giá" (đồng): nhãn => array(từ, đến). Dùng ?min_price=&max_price= có sẵn của WooCommerce. */
+function ml_khoang_gia()
+{
+    return array(
+        '< 1 triệu'          => array(0, 999999),
+        '1 triệu - 3 triệu'  => array(1000000, 2999999),
+        '3 triệu - 5 triệu'  => array(3000000, 4999999),
+        '5 triệu - 8 triệu'  => array(5000000, 7999999),
+        '8 triệu - 10 triệu' => array(8000000, 9999999),
+        '> 10 triệu'         => array(10000000, 0),
+    );
+}
+
+/** Số sản phẩm (đang hiện, có giá) trong mỗi khoảng giá, giới hạn theo danh mục / thương hiệu đang xem. */
+function ml_dem_theo_gia()
+{
+    global $wpdb;
+    $loc = '';
+    $o   = get_queried_object();
+    if ($o instanceof WP_Term && in_array($o->taxonomy, array('product_cat', 'product_brand'), true)) {
+        $ids = array_merge(array((int) $o->term_id), array_map('intval', (array) get_term_children($o->term_id, $o->taxonomy)));
+        $loc = " AND l.product_id IN (SELECT tr.object_id FROM {$wpdb->term_relationships} tr JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+                 WHERE tt.taxonomy = '" . esc_sql($o->taxonomy) . "' AND tt.term_id IN (" . implode(',', $ids) . '))';
+    }
+    $an = get_term_by('slug', 'exclude-from-catalog', 'product_visibility');
+    if ($an) {
+        $loc .= " AND l.product_id NOT IN (SELECT object_id FROM {$wpdb->term_relationships} WHERE term_taxonomy_id = " . (int) $an->term_taxonomy_id . ')';
+    }
+    $dem = array();
+    foreach (ml_khoang_gia() as $nhan => $k) {
+        $dem[$nhan] = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(DISTINCT l.product_id) FROM {$wpdb->prefix}wc_product_meta_lookup l JOIN {$wpdb->posts} p ON p.ID = l.product_id AND p.post_status = 'publish'
+             WHERE l.min_price > 0 AND l.min_price >= %d" . ($k[1] ? ' AND l.min_price <= %d' : ' AND %d = 0') . $loc,
+            $k[0],
+            $k[1]
+        ));
+    }
+    return $dem;
+}
+
 add_filter('loop_shop_per_page', function () {
     return 20;
 });
@@ -245,6 +313,33 @@ function ml_shop_sidebar()
         echo '</li>';
     }
     echo '</ul></div>';
+
+    // Lọc theo giá: bấm để chọn, bấm lần nữa để bỏ (mỗi lần một khoảng)
+    $dang_chon = array(isset($_GET['min_price']) ? (int) $_GET['min_price'] : -1, isset($_GET['max_price']) ? (int) $_GET['max_price'] : -1);
+    $dem       = ml_dem_theo_gia();
+    $goc       = remove_query_arg(array('min_price', 'max_price', 'paged', 'product-page'));
+    $goc       = preg_replace('#/page/\d+/?#', '/', $goc);
+    echo '<div class="ml-side-box ml-price-filter"><h3>Theo giá</h3><ul>';
+    foreach (ml_khoang_gia() as $nhan => $k) {
+        // "> 10 triệu" không có giá trần (max_price) trên link
+        $chon = $dang_chon[0] === $k[0] && $dang_chon[1] === ($k[1] ?: -1);
+        $tham = array('min_price' => $k[0]);
+        if ($k[1]) {
+            $tham['max_price'] = $k[1];
+        }
+        $url = $chon ? $goc : add_query_arg($tham, $goc);
+        $tat  = !$chon && !$dem[$nhan];
+        echo '<li' . ($chon ? ' class="is-active"' : '') . '>';
+        echo $tat ? '<span class="is-empty">' : '<a href="' . esc_url($url) . '" rel="nofollow"' . ($chon ? ' aria-current="true"' : '') . '>';
+        echo '<span class="ml-check" aria-hidden="true">' . ($chon ? ml_icon('check', 14) : '') . '</span>' . esc_html($nhan) . ' <small>(' . (int) $dem[$nhan] . ')</small>';
+        echo $tat ? '</span>' : '</a>';
+        echo '</li>';
+    }
+    echo '</ul>';
+    if ($dang_chon[0] >= 0) {
+        echo '<a class="ml-filter-clear" href="' . esc_url($goc) . '">Bỏ lọc giá</a>';
+    }
+    echo '</div>';
 
     $brands = get_terms(array('taxonomy' => 'product_brand', 'hide_empty' => true));
     if ($brands && !is_wp_error($brands)) {

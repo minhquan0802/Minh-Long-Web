@@ -44,6 +44,8 @@ services:
       - wpdata:/var/www/html
       # Theme đang viết — sửa trên máy là thấy ngay
       - ./themes/minhlong:/var/www/html/wp-content/themes/minhlong
+      # Plugin nhập bảng giá
+      - ./plugins/minhlong-bang-gia:/var/www/html/wp-content/plugins/minhlong-bang-gia
 
   # Công cụ dòng lệnh WP-CLI (cài plugin, nhập dữ liệu...)
   cli:
@@ -61,7 +63,10 @@ services:
     volumes:
       - wpdata:/var/www/html
       - ./themes/minhlong:/var/www/html/wp-content/themes/minhlong
+      - ./plugins/minhlong-bang-gia:/var/www/html/wp-content/plugins/minhlong-bang-gia
       - ./import:/import
+      # Bảng giá nhà cung cấp (thư mục excel/ ở gốc dự án, không có trong git)
+      - ../excel:/excel
     profiles: [cli]
 
 volumes:

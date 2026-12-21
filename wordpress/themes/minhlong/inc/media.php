@@ -28,7 +28,17 @@ add_filter('wp_handle_upload', function ($upload) {
     if (!empty($upload['error']) || !in_array($upload['type'], array('image/jpeg', 'image/png', 'image/webp'), true)) {
         return $upload;
     }
-    $file   = $upload['file'];
+    $file = $upload['file'];
+    // PNG dạng bảng màu (palette, hay gặp ở ảnh dán trong Excel): GD không xuất WebP được → đổi sang ảnh màu đầy đủ trước
+    if ($upload['type'] === 'image/png' && function_exists('imagecreatefrompng')) {
+        $im = @imagecreatefrompng($file);
+        if ($im && !imageistruecolor($im)) {
+            imagepalettetotruecolor($im);
+            imagealphablending($im, false);
+            imagesavealpha($im, true);
+            imagepng($im, $file);
+        }
+    }
     $editor = wp_get_image_editor($file);
     if (is_wp_error($editor)) {
         return $upload;
@@ -98,3 +108,16 @@ add_filter('intermediate_image_sizes_advanced', function ($sizes) {
 add_filter('woocommerce_gallery_thumbnail_size', function () {
     return 'thumbnail';
 });
+
+/**
+ * Ảnh nhỏ (vd. ảnh lấy từ bảng giá Excel, cạnh dài < 400px): hiện tối đa gấp đôi cỡ thật.
+ * Đúng cỡ thật thì nét nhưng quá bé; phóng hết khung thì mờ. CSS vẫn giới hạn không vượt khung.
+ */
+add_filter('wp_get_attachment_image_attributes', function ($attr, $attachment) {
+    $meta = wp_get_attachment_metadata($attachment->ID);
+    if (empty($meta['width']) || empty($meta['height']) || max($meta['width'], $meta['height']) >= 400) {
+        return $attr;
+    }
+    $attr['style'] = trim(($attr['style'] ?? '') . ' width:' . (2 * (int) $meta['width']) . 'px;');
+    return $attr;
+}, 10, 2);
