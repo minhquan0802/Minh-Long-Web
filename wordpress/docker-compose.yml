@@ -20,7 +20,7 @@ services:
     restart: unless-stopped
     depends_on: [db]
     ports:
-      - '3000:80'
+      - '${ML_PORT:-3000}:80'
     environment:
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_NAME: minhlong_wp
