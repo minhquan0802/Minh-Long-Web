@@ -586,7 +586,12 @@ class ML_Bang_Gia
                 }
             }
         }
-        return self::DANH_MUC_SHEET[self::khoa($sheet)] ?? 'Khác';
+        $dm = self::DANH_MUC_SHEET[self::khoa($sheet)] ?? 'Khác';
+        // Đầu ghi nằm lẫn trong sheet camera (vd. bộ kit NVS wifi trong sheet "Wifi Camera") → Đầu ghi hình
+        if (preg_match('/^đầu ghi/iu', $dau) && strpos($dm, 'Đầu ghi hình') !== 0) {
+            return preg_match('/DVR|TVI|AHD|analog/iu', $dau) ? 'Đầu ghi hình > Đầu ghi DVR' : 'Đầu ghi hình > Đầu ghi NVR';
+        }
+        return $dm;
     }
 
     public static function khoa($sheet)
