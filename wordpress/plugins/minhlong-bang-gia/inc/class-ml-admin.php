@@ -162,6 +162,25 @@ class ML_Bang_Gia_Admin
         exit;
     }
 
+    /** Tự dọn bản xem trước không xác nhận quá 1 ngày (xoá file Excel đã tải lên + dữ liệu). */
+    private static function don_xem_truoc()
+    {
+        $ds  = (array) get_option(self::LICH_SU, array());
+        $con = array();
+        foreach ($ds as $id) {
+            $l = self::lan($id);
+            if ($l && $l['trang_thai'] === 'xem-truoc' && $l['luc'] < time() - DAY_IN_SECONDS) {
+                delete_option('ml_bg_lan_' . $id);
+                self::xoa_thu_muc(self::thu_muc() . '/' . $id);
+                continue;
+            }
+            $con[] = $id;
+        }
+        if (count($con) !== count($ds)) {
+            update_option(self::LICH_SU, $con, false);
+        }
+    }
+
     /** Huỷ một lần nhập chưa ghi (xoá file + bản xem trước). */
     public static function huy()
     {
@@ -341,6 +360,7 @@ class ML_Bang_Gia_Admin
 
     public static function trang()
     {
+        self::don_xem_truoc();
         echo '<div class="wrap ml-bg"><h1>Nhập bảng giá nhà cung cấp</h1>';
         if (!empty($_GET['loi'])) {
             echo '<div class="notice notice-error"><p>' . wp_kses_post(wp_unslash(get_transient('ml_bg_loi_' . get_current_user_id()) ?: 'Có lỗi.')) . '</p></div>';
@@ -481,7 +501,7 @@ class ML_Bang_Gia_Admin
             return;
         }
         $nhan = array('xem-truoc' => 'Chưa nhập (xem trước)', 'dang-nhap' => 'Đang dở', 'xong' => 'Đã nhập', 'da-hoan-tac' => 'Đã hoàn tác');
-        echo '<div class="ml-bg-card"><h2>Lịch sử</h2><table class="widefat striped"><thead><tr><th>Thời gian</th><th>Người nhập</th><th>File</th><th>Kết quả</th><th>Trạng thái</th></tr></thead><tbody>';
+        echo '<div class="ml-bg-card"><h2>Lịch sử</h2><p class="description">Bản xem trước không bấm "Xác nhận nhập" sẽ tự xoá sau 1 ngày.</p><table class="widefat striped"><thead><tr><th>Thời gian</th><th>Người nhập</th><th>File</th><th>Kết quả</th><th>Trạng thái</th></tr></thead><tbody>';
         foreach ($ds as $id) {
             $l = self::lan($id);
             if (!$l) {

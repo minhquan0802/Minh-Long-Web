@@ -378,6 +378,7 @@ ul.products::before, ul.products::after { display: none !important; }
 .ml-empty { text-align: center; padding: 40px 0; }
 
 .ml-404 { text-align: center; padding: 70px 15px; }
+.ml-404 .ml-search-form { margin: 18px auto; max-width: 520px; }
 .ml-404-code { font-size: 72px; font-weight: 700; color: var(--ml-sky); line-height: 1; margin-bottom: 10px; }
 .search-form { display: flex; max-width: 460px; margin: 18px auto; gap: 6px; }
 .search-form label { flex: 1; }

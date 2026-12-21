@@ -385,3 +385,19 @@ function ml_root_product_cats()
         return !in_array($c->slug, array('uncategorized', 'chua-phan-loai'), true);
     }));
 }
+
+/**
+ * Tìm kiếm luôn là tìm sản phẩm (lưới sản phẩm 4 cột, 20 sản phẩm / trang):
+ * - "/?s=…" không có post_type (ô tìm cũ, link ngoài) → chuyển sang "/?s=…&post_type=product".
+ * - Trang kết quả vượt quá số trang (vd. /page/9/?s=…) → về trang 1 thay vì báo 404.
+ */
+add_action('template_redirect', function () {
+    if (is_admin() || !class_exists('WooCommerce') || !isset($_GET['s'])) {
+        return;
+    }
+    $s = sanitize_text_field(wp_unslash($_GET['s']));
+    if ((is_search() && empty($_GET['post_type'])) || (is_404() && get_query_var('paged') > 1)) {
+        wp_safe_redirect(add_query_arg(array('s' => rawurlencode($s), 'post_type' => 'product'), home_url('/')), 302);
+        exit;
+    }
+});
