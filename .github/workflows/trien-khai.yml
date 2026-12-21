@@ -1,7 +1,7 @@
 # Kiểm tra code rồi đưa theme + plugin lên host (bản thử https://minhquan0802.id.vn).
 #
 # - Mỗi lần push / pull request: kiểm tra cú pháp PHP 8.4 (giống host) và JS.
-# - Push lên nhánh main mà kiểm tra đạt: rsync theme "minhlong" và plugin "minhlong-bang-gia" lên host qua SSH.
+# - Push lên nhánh main mà kiểm tra đạt: sao lưu database trên host (~/sao-luu-db, giữ 10 bản), rồi rsync theme "minhlong" và plugin "minhlong-bang-gia" lên host qua SSH.
 #   Chỉ đụng 2 thư mục đó; database, ảnh tải lên, plugin khác, wp-config trên host giữ nguyên.
 # - Chạy tay: tab Actions → "Kiểm tra & triển khai" → Run workflow.
 #
@@ -87,6 +87,24 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+
+      - name: Sao lưu database trên host (giữ 10 bản gần nhất)
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          # Lưu ở ~/sao-luu-db (ngoài thư mục web). Sao lưu lỗi → dừng, không deploy.
+          ssh -p "$PORT" -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$HOST" 'bash -s' <<'SH'
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/sao-luu-db
+          f=~/sao-luu-db/db-$(date +%Y%m%d-%H%M%S).sql.gz
+          wp --path="$HOME/minhquan0802.id.vn" db export - 2>/dev/null | gzip -6 > "$f.tmp"
+          [ "$(gzip -dc "$f.tmp" | tail -c 200 | grep -c 'Dump completed')" = 1 ] || { rm -f "$f.tmp"; echo "Sao lưu hỏng"; exit 1; }
+          mv "$f.tmp" "$f"
+          ls -1t ~/sao-luu-db/db-*.sql.gz | tail -n +11 | xargs -r rm -f
+          echo "Đã sao lưu: $(basename "$f") ($(du -h "$f" | cut -f1)) · đang giữ $(ls ~/sao-luu-db/db-*.sql.gz | wc -l) bản"
+          SH
 
       - name: Đồng bộ theme + plugin
         env:

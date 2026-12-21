@@ -12,4 +12,4 @@
 - Nội dung mẫu: `wordpress/import/import.php` (chạy lại không tạo trùng).
 - Bản Next.js + Payload cũ: git tag `nextjs-payload`.
 - Nhập bảng giá nhà cung cấp: plugin `wordpress/plugins/minhlong-bang-gia/` (admin: Sản phẩm → Nhập bảng giá; lệnh `wp ml-gia …`), hướng dẫn `docs/nhap-bang-gia.md`.
-- Bản thử trên host: https://minhquan0802.id.vn (AZDIGI, thư mục `~/minhquan0802.id.vn`, SSH cổng 2210). GitHub Actions `.github/workflows/trien-khai.yml`: kiểm tra PHP 8.4 rồi rsync theme `minhlong` + plugin `minhlong-bang-gia` lên host khi push `main`. Database / ảnh trên host không bị đụng; giá và sản phẩm nhập trực tiếp trên host.
+- Bản thử trên host: https://minhquan0802.id.vn (AZDIGI, thư mục `~/minhquan0802.id.vn`, SSH cổng 2210). GitHub Actions `.github/workflows/trien-khai.yml`: kiểm tra PHP 8.4 rồi rsync theme `minhlong` + plugin `minhlong-bang-gia` lên host khi push `main`. Database / ảnh trên host không bị đụng; giá và sản phẩm nhập trực tiếp trên host. Trước mỗi lần deploy tự sao lưu DB vào `~/sao-luu-db` (giữ 10 bản); khôi phục: `gzip -dc ~/sao-luu-db/<file>.sql.gz | wp --path=~/minhquan0802.id.vn db import -`.
