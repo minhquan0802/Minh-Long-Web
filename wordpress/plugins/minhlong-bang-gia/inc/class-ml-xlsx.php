@@ -64,6 +64,25 @@ class ML_Xlsx
                 $rows[$r] = $cells;
             }
         }
+        // Ô gộp DỌC trong một cột (vd. thông số D15:D18 dùng chung cho 4 mã): Excel chỉ lưu chữ ở ô đầu
+        // → điền xuống các dòng còn lại. Ô gộp ngang (tiêu đề trải nhiều cột) giữ nguyên.
+        if (isset($xml->mergeCells)) {
+            foreach ($xml->mergeCells->mergeCell as $mc) {
+                if (!preg_match('/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/', (string) $mc['ref'], $m) || $m[1] !== $m[3] || $m[2] === $m[4]) {
+                    continue;
+                }
+                $col = $m[1];
+                $val = $rows[(int) $m[2]][$col] ?? '';
+                if ($val === '') {
+                    continue;
+                }
+                for ($r = (int) $m[2] + 1; $r <= (int) $m[4]; $r++) {
+                    if (isset($rows[$r]) && !isset($rows[$r][$col])) {
+                        $rows[$r][$col] = $val;
+                    }
+                }
+            }
+        }
         return $rows;
     }
 

@@ -1,5 +1,8 @@
 # Hướng dẫn viết mô tả sản phẩm (Minh Long)
 
+> **Tạm dừng (21/12/2026):** khách chọn chỉ dùng thông số kỹ thuật trong Excel làm mô tả.
+> Hướng dẫn và lệnh `wp ml-gia mo-ta` giữ lại để dùng sau nếu cần (52 bài nháp trong `excel/mo-ta/viet/`, chưa gắn lên web).
+
 Dùng cho tab "Mô tả sản phẩm". Mẫu tham khảo: kiểu bài giới thiệu trên các web bán camera Việt Nam —
 đoạn mở đầu nêu tên sản phẩm in đậm, vài mục tiêu đề H2 theo tính năng, câu chữ tự nhiên.
 

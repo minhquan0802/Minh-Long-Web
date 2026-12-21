@@ -454,7 +454,7 @@ class ML_Bang_Gia
         if ($chu === '' || mb_strlen(preg_replace('/[^\p{Lu}]/u', '', $chu)) / mb_strlen($chu) < 0.6) {
             return $s;   // không phải câu viết hoa
         }
-        $viet_tat = array('IP', 'NVR', 'DVR', 'HD', 'FHD', 'TVI', 'HDTVI', 'PTZ', 'POE', 'AI', 'SD', 'USB', 'HDD', 'LTE', 'IR', 'UTP', 'CAT5', 'CAT5E', 'CAT6', 'IMOU', 'GB', 'TB', 'MP', 'NAS', 'RJ45', 'DC', 'AC', 'LED');
+        $viet_tat = array('IP', 'NVR', 'DVR', 'HD', 'FHD', 'TVI', 'HDTVI', 'HD-TVI', 'AHD', 'CVI', 'HD-CVI', 'WIFI', '4G', 'PTZ-IP', 'PTZ', 'POE', 'AI', 'SD', 'USB', 'HDD', 'LTE', 'IR', 'UTP', 'CAT5', 'CAT5E', 'CAT6', 'IMOU', 'GB', 'TB', 'MP', 'NAS', 'RJ45', 'DC', 'AC', 'LED');
         $out = array();
         foreach (preg_split('/(\s+)/u', mb_strtolower($s), -1, PREG_SPLIT_DELIM_CAPTURE) as $w) {
             $out[] = in_array(mb_strtoupper($w), $viet_tat, true) || preg_match('/\d/', $w) ? mb_strtoupper($w) : $w;
@@ -473,8 +473,8 @@ class ML_Bang_Gia
     public static function tach_dong($text)
     {
         $out = array();
-        foreach (preg_split('/\n|•/u', (string) $text) as $l) {
-            $l = trim($l, " \t-*");
+        foreach (preg_split('/\n|[•■●▪◆]/u', (string) $text) as $l) {
+            $l = preg_replace('/^[\s\-*■●▪◆•]+|[\s\-*■●▪◆•]+$/u', '', $l);   // trim() cắt theo byte, làm hỏng chữ Việt
             if ($l !== '') {
                 $out[] = $l;
             }
