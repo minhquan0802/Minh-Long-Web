@@ -1,6 +1,6 @@
 # Nhập bảng giá nhà cung cấp hàng loạt — kế hoạch
 
-> Trạng thái: **đề xuất, chưa code** (21/12/2026). Còn chờ chốt các câu hỏi ở cuối trang.
+> Trạng thái: **đã chốt, chuẩn bị code giai đoạn 1** (21/12/2026). Xem mục "Đã chốt".
 
 ## Vấn đề
 
@@ -85,10 +85,40 @@ Excel nhà cung cấp ──► [Bộ chuyển đổi riêng từng hãng] ─�
 
 Trước khi chạy thật lần đầu: tạo mốc khôi phục (tag git + `backups/`), xem `backups/*/KHOI-PHUC.txt`.
 
-## Cần chốt trước khi code
+## Đã chốt (21/12/2026)
 
-1. **Giá trên web**: lấy nguyên giá lẻ nhà cung cấp, hay Minh Long có giá riêng (± bao nhiêu %, theo hãng)?
-2. **Nhập hết hay chọn lọc**: Hikvision có 15 nhóm (loa, cáp mạng, giải pháp nhà máy…) — bán hết hay chỉ một số nhóm?
-3. **Hàng ghi "Liên hệ"** (phần lớn bảng Hikvision): vẫn đăng với giá "Liên hệ" hay bỏ qua?
-4. **Ai nhập hằng tháng**: người chạy lệnh được, hay nhân viên văn phòng (cần trang trong admin)?
-5. **Quy ước tên sản phẩm**: ví dụ "Camera Wifi IMOU Ranger 2 IPC-A32EP-L 3MP"?
+1. **Giá**: lấy **y nguyên** giá lẻ trong Excel. "Liên hệ" → để trống giá (web hiện "Liên hệ").
+2. **Bán tất cả** sheet sản phẩm của cả 2 file, kể cả hàng "Liên hệ".
+3. **Tên sản phẩm** = dòng đầu của cột "Thông số kỹ thuật" (dòng in đậm) + Hãng + Mã, độ phân giải đưa ra cuối.
+   Cắt phần sau dấu phẩy / gạch ngang và phần trong ngoặc; "3.0MP" → "3MP". Phần còn lại của ô → mô tả / thông số.
+
+   | Mã | Dòng đầu mô tả | Tên trên web |
+   |---|---|---|
+   | IPC-A32EP-L | Camera wifi trong nhà quay quét 3.0MP | Camera wifi trong nhà quay quét IMOU IPC-A32EP-L 3MP |
+   | DS-2CE16D0T-LPTS | Camera thân trụ Smart HybirdLight 2MP, đàm thoại 2 chiều | Camera thân trụ Smart HybirdLight Hikvision DS-2CE16D0T-LPTS 2MP |
+   | DS-2FA1225-C4(EUR) | Bộ chia nguồn | Bộ chia nguồn Hikvision DS-2FA1225-C4(EUR) |
+
+4. **Hai sheet "Giải pháp Văn phòng / Nhà máy"** → 2 trang giải pháp liệt kê thiết bị, mỗi thiết bị link tới sản phẩm;
+   mã chưa có ở sheet khác → tạo sản phẩm giá "Liên hệ".
+5. **Xoá 30 sản phẩm mẫu (demo)** trước khi nhập hàng thật (tạo mốc khôi phục trước).
+6. **Danh mục theo loại, lọc theo hãng**: Camera quan sát > Camera IP / Camera TVI / Camera Wifi;
+   Đầu ghi hình > NVR / DVR; Thiết bị mạng > Switch / Router / Wifi; Phụ kiện > Nguồn / Thẻ nhớ / Cáp mạng / Loa.
+   Hãng (Hikvision, IMOU, SanDisk…) chọn ở bộ lọc Thương hiệu.
+
+## Phân loại sheet (khảo sát 21/12/2026)
+
+| Loại | Sheet | Xử lý |
+|---|---|---|
+| Bảng giá chuẩn | Hikvision: LOA, Cam TVI, DVR, Cam1-IPC, Wifi Camera, Cam IP, Cam IP-HUN, NVR, Switch, Router Wifi · IMOU: Báo giá IMOU, IMOU POE | Nhập sản phẩm; dòng nhóm ("CAMERA D0T Smart Hybrid Light", "RANGER SERIES") = dòng sản phẩm |
+| Mẫu bảng khác | Cáp mạng (1 sản phẩm trải 3–4 dòng) · Thẻ nhớ + Nguồn + Chân đế (nhiều hãng: SanDisk, Dahua, Kabevision…; có "giá số lượng") | Bộ đọc riêng; hãng lấy theo dòng "THƯƠNG HIỆU …" |
+| Danh sách điều khiển | Mã ngừng SX (mã ngừng + mã thay thế) · THÔNG BÁO IMOU (giá cũ → mới, sản phẩm mới) | Không thành sản phẩm. Mã ngừng → ẩn; THÔNG BÁO → đối chiếu giá, lệch thì báo ở bước xem trước |
+| Thông tin | Tin moi, Khuyến cáo bảo hành | Bỏ qua |
+| Gói giải pháp | Giải pháp Văn phòng, Giải pháp Nhà máy | Trang giải pháp (mục 4 ở trên) |
+
+- Phụ kiện nguồn / adapter (DS-2FA…, DSA-12PFG…) lặp ở đầu 5 sheet Hikvision cùng mã cùng giá → **gộp theo mã**.
+- Ước tính ~450 sản phẩm (Hikvision ~350, IMOU ~60, phụ kiện ~30); phần lớn mã Hikvision là "Liên hệ".
+- Vị trí dòng tiêu đề và thứ tự cột khác nhau giữa các sheet → nhận diện cột theo chữ trong dòng tiêu đề, không theo vị trí.
+
+## Còn mở
+
+- **Ai nhập hằng tháng** (người chạy lệnh hay nhân viên văn phòng) — chỉ ảnh hưởng giai đoạn 2 (trang trong admin).

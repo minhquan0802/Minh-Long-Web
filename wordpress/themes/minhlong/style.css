@@ -83,7 +83,8 @@ button, input, select, textarea { font: inherit; }
 .ml-btn-tiktok { background: var(--ml-tiktok); color: #fff; }
 .ml-btn-tiktok:hover { background: #333; color: #fff; }
 /* Nút mua trên sàn: gọn, mỗi sàn một hàng riêng */
-.ml-market-row { display: grid; gap: 10px; margin: -6px 0 16px; }
+.ml-market-row { display: grid; gap: 10px; margin: -6px 0 6px; }
+.ml-market-note { margin: 0 0 16px; font-size: 12.5px; line-height: 1.5; color: var(--ml-muted); }
 .ml-btn-market { min-height: 46px; padding: 0 14px; font-size: 15px; white-space: nowrap; }
 .ml-btn-block { display: flex; width: 100%; margin-bottom: 10px; }
 .ml-btn-lg { min-height: 58px; justify-content: flex-start; text-align: left; padding: 8px 18px; }
@@ -128,7 +129,8 @@ button, input, select, textarea { font: inherit; }
 .ml-menu-toggle { display: none; background: none; border: 0; color: var(--ml-navy); padding: 6px; cursor: pointer; }
 
 /* Menu chính */
-.ml-nav { background: var(--ml-blue); position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+/* z-index 100: cao hơn mọi thứ trong trang (vd. nút kính lúp ảnh sản phẩm của WooCommerce là 99) */
+.ml-nav { background: var(--ml-blue); position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
 .admin-bar .ml-nav { top: 32px; }
 .is-stuck .ml-nav { box-shadow: 0 4px 14px rgba(11, 46, 89, .2); }
 /* Ô tìm kiếm gọn trong thanh menu: chỉ hiện khi khối logo đã trôi đi */
@@ -287,11 +289,9 @@ ul.products::before, ul.products::after { display: none !important; }
 .ml-product-price ins { text-decoration: none; }
 .ml-product-price ins { order: 1; }
 .ml-price-contact { color: var(--ml-blue); font-weight: 700; }
-.ml-product-actions { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 10px; }
+.ml-product-actions { display: grid; margin-top: 10px; }
 .ml-mini-btn { display: flex; align-items: center; justify-content: center; height: 34px; padding: 0 10px; border: 1px solid var(--ml-blue); border-radius: 4px; color: var(--ml-blue); font-size: 13.5px; font-weight: 500; }
 .ml-mini-btn:hover { background: var(--ml-blue); color: #fff; }
-.ml-mini-zalo { border-color: var(--ml-zalo); color: var(--ml-zalo); }
-.ml-mini-zalo:hover { background: var(--ml-zalo); color: #fff; }
 
 /* Khối kêu gọi liên hệ */
 .ml-cta { background: var(--ml-blue); color: #fff; padding: 44px 0; }
@@ -485,7 +485,7 @@ ul.products::before, ul.products::after { display: none !important; }
 @media (max-width: 1199px) {
   /* Màn hình vừa / điện thoại: không đủ chỗ cho ô tìm kiếm trong thanh menu
      → ghim cả khối logo + tìm kiếm + menu, kéo xuống thì thu gọn */
-  .ml-sticky { display: block; position: sticky; top: 0; z-index: 50; }
+  .ml-sticky { display: block; position: sticky; top: 0; z-index: 100; }
   .admin-bar .ml-sticky { top: 32px; }
   .ml-sticky.is-stuck { box-shadow: 0 4px 14px rgba(11, 46, 89, .14); }
   .ml-header-inner { transition: min-height .2s; }
@@ -572,8 +572,6 @@ ul.products::before, ul.products::after { display: none !important; }
   ul.products, ul.products.columns-5 { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .ml-product-body { padding: 8px 10px 10px; }
   .ml-product-price { font-size: 15.5px; }
-  .ml-product-actions { grid-template-columns: 1fr; }
-  .ml-mini-zalo { display: none; }
   .ml-stats { grid-template-columns: repeat(2, 1fr); }
   .ml-stats div:nth-child(2) { border-right: 0; }
   .ml-stats div:nth-child(-n+2) { border-bottom: 1px solid var(--ml-line); }

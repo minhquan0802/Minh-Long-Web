@@ -78,6 +78,11 @@ add_action('woocommerce_single_product_summary', function () {
             echo '<a class="ml-btn ml-btn-market ml-btn-' . esc_attr($m['class']) . '" href="' . esc_url($url) . '" target="_blank" rel="nofollow sponsored noopener">' . ml_brand_icon($m['class'], 20) . '<span><span class="ml-market-prefix">Mua trên </span>' . esc_html($m['name']) . '</span></a>';
         }
         echo '</div>';
+        // Lưu ý dưới nút sàn: giá / giao hàng / bảo hành theo sàn; cam kết của Minh Long chỉ khi mua trực tiếp
+        $names = implode(' / ', array_map(function ($key) use ($markets) {
+            return $markets[$key]['name'];
+        }, array_keys($links)));
+        echo '<p class="ml-market-note"><strong>Lưu ý:</strong> ' . (count($links) > 1 ? 'Các nút ' : 'Nút ') . esc_html($names) . ' dẫn đến gian hàng đối tác trên sàn (giá, giao hàng và bảo hành áp dụng theo chính sách của sàn). Các cam kết bên dưới áp dụng khi mua trực tiếp tại Minh Long.</p>';
     }
     echo '<ul class="ml-policy">';
     echo '<li>' . ml_icon('shield', 18) . 'Hàng chính hãng, đủ hoá đơn VAT</li>';
