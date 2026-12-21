@@ -21,6 +21,37 @@ class ML_Nhap_Gia
     const META_TEN     = '_ml_ten_may_tao';   // tên máy tạo lần trước (để biết có ai sửa tay không)
     const META_MO_TA   = '_ml_mo_ta_may_tao'; // md5 mô tả máy tạo lần trước
     const META_ANH_TAM = '_ml_anh_tam';       // 1 = ảnh lấy từ Excel (nhỏ), chờ ảnh thật
+    const META_MO_TA_VIET = '_ml_mo_ta_viet'; // 1 = mô tả là bài viết riêng (không thay bằng danh sách thông số)
+
+    /** Danh sách thông số (Excel) → HTML. */
+    public static function html_thong_so(array $dong)
+    {
+        return $dong ? "<ul>\n<li>" . implode("</li>\n<li>", array_map('esc_html', $dong)) . "</li>\n</ul>" : '';
+    }
+
+    /**
+     * Gắn bài mô tả viết riêng: bài viết + mục "Thông số kỹ thuật" (Excel).
+     * Mô tả đã bị sửa tay trong admin (khác bản máy tạo lần trước) thì bỏ qua, trừ khi $ghi_de.
+     * @return string 'ok' | 'sua-tay' | 'khong-co-sp'
+     */
+    public static function gan_mo_ta($ma, $bai, array $thong_so, $ghi_de = false)
+    {
+        $id = wc_get_product_id_by_sku($ma);
+        if (!$id) {
+            return 'khong-co-sp';
+        }
+        $p = wc_get_product($id);
+        if (!$ghi_de && $p->get_meta(self::META_MO_TA) !== md5($p->get_description())) {
+            return 'sua-tay';
+        }
+        $html = trim($bai) . ($thong_so ? "\n<h2>Thông số kỹ thuật</h2>\n" . self::html_thong_so($thong_so) : '');
+        $html = wp_kses_post($html);
+        $p->set_description($html);
+        $p->update_meta_data(self::META_MO_TA, md5($html));
+        $p->update_meta_data(self::META_MO_TA_VIET, '1');
+        $p->save();
+        return 'ok';
+    }
 
     /** @var ML_Bang_Gia */
     private $bg;
@@ -111,10 +142,13 @@ class ML_Nhap_Gia
     {
         $p->set_name($sp['ten']);
         $p->set_short_description($sp['dong_dau'] ? '<p>' . esc_html($sp['dong_dau']) . '</p>' : '');
-        $mo_ta = $sp['thong_so'] ? "<ul>\n<li>" . implode("</li>\n<li>", array_map('esc_html', $sp['thong_so'])) . "</li>\n</ul>" : '';
-        $p->set_description($mo_ta);
+        // Đã có bài mô tả viết riêng (wp ml-gia mo-ta) → giữ nguyên, không thay bằng danh sách thông số
+        if (!$p->get_meta(self::META_MO_TA_VIET)) {
+            $mo_ta = self::html_thong_so($sp['thong_so']);
+            $p->set_description($mo_ta);
+            $p->update_meta_data(self::META_MO_TA, md5($mo_ta));
+        }
         $p->update_meta_data(self::META_TEN, $sp['ten']);
-        $p->update_meta_data(self::META_MO_TA, md5($mo_ta));
         $p->set_category_ids(array($this->danh_muc_id($sp['danh_muc'])));
         // Tab "Thông số kỹ thuật": thuộc tính hiển thị
         $attrs = array();
@@ -236,7 +270,8 @@ class ML_Nhap_Gia
         ));
         foreach ($ids as $id) {
             $p = wc_get_product($id);
-            if (!$p || isset($this->bg->items[$p->get_sku()])) {
+            // Thiết bị chỉ có trong trang giải pháp (không có trong bảng giá) thì không tính là "mất khỏi bảng giá"
+            if (!$p || isset($this->bg->items[$p->get_sku()]) || isset($this->ma_giai_phap()[$p->get_sku()])) {
                 continue;
             }
             $hang_sp = wp_get_object_terms($id, 'product_brand', array('fields' => 'names'));
@@ -250,6 +285,21 @@ class ML_Nhap_Gia
                 ($this->log)("- {$p->get_sku()} không còn trong bảng giá → hết hàng");
             }
         }
+    }
+
+    /** Mã của các thiết bị trong trang giải pháp. */
+    private function ma_giai_phap()
+    {
+        static $ma = null;
+        if ($ma === null) {
+            $ma = array();
+            foreach ($this->bg->giai_phap as $ds) {
+                foreach ($ds as $tb) {
+                    $ma[$tb['ma']] = true;
+                }
+            }
+        }
+        return $ma;
     }
 
     /* ---------- Dọn hàng mẫu (demo) ---------- */
@@ -388,6 +438,14 @@ class ML_Nhap_Gia
                         'gia' => null, 'gia_so_luong' => null, 'tinh_trang' => 'instock', 'bao_hanh' => '', 'dong' => '',
                         'nguon' => $sheet, 'danh_muc' => self::danh_muc_giai_phap($tb['he_thong']),
                     ), true);
+                } elseif (!isset($this->bg->items[$tb['ma']])) {
+                    // Đã tạo từ lần trước: vẫn bán ("Liên hệ") + nhận ảnh chính hãng nếu đã tải
+                    $p = wc_get_product($id);
+                    if ($p->get_stock_status() !== 'instock') {
+                        $p->set_stock_status('instock');
+                        $p->save();
+                    }
+                    $this->gan_anh($p, array('ma' => $tb['ma'], 'hang' => $tb['hang'], 'ten' => $p->get_name(), 'anh' => null), false);
                 }
                 if ($tb['he_thong'] !== $nhom) {
                     $nhom  = $tb['he_thong'];

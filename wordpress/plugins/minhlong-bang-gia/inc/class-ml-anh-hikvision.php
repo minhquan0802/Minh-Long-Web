@@ -89,7 +89,7 @@ class ML_Anh_Hikvision
 
     /* ---------- Sitemap & ghép mã ---------- */
 
-    private function doc_sitemap()
+    public function doc_sitemap()
     {
         foreach (self::SITEMAP as $i => $url) {
             $cache = $this->thu_muc . '/.sitemap-' . $i . '.xml';
@@ -180,7 +180,7 @@ class ML_Anh_Hikvision
     }
 
     /** GET lịch sự: tự xưng danh, chờ giữa các lần gọi. */
-    private function get($url)
+    public function get($url)
     {
         static $lan_cuoi = 0;
         $cho = self::CHO_GIAY - (microtime(true) - $lan_cuoi);

@@ -21,6 +21,7 @@ require ML_BG_DIR . '/inc/class-ml-xlsx.php';
 require ML_BG_DIR . '/inc/class-ml-bang-gia.php';
 require ML_BG_DIR . '/inc/class-ml-nhap-gia.php';
 require ML_BG_DIR . '/inc/class-ml-anh-hikvision.php';
+require ML_BG_DIR . '/inc/class-ml-nguon-mo-ta.php';
 
 if (defined('WP_CLI') && WP_CLI) {
     require ML_BG_DIR . '/inc/class-ml-cli.php';

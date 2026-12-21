@@ -89,6 +89,13 @@ add_action('woocommerce_single_product_summary', function () {
     echo '<li>' . ml_icon('truck', 18) . 'Giao hàng, lắp đặt tận nơi</li>';
     echo '<li>' . ml_icon('wrench', 18) . 'Bảo hành, hỗ trợ kỹ thuật sau bán</li>';
     echo '</ul>';
+    // Link sang trang sản phẩm trên website chính hãng (gắn khi nhập bảng giá: wp ml-gia nguon-mo-ta)
+    global $product;
+    $link = $product ? (string) $product->get_meta('_ml_link_hang') : '';
+    if ($link !== '') {
+        $host = preg_replace('/^www\./', '', (string) wp_parse_url($link, PHP_URL_HOST));
+        echo '<p class="ml-link-hang">Xem thông tin chính hãng trên <a href="' . esc_url($link) . '" target="_blank" rel="noopener nofollow">' . esc_html($host) . ' ↗</a></p>';
+    }
 }, 30);
 
 /**
@@ -179,14 +186,15 @@ add_action('woocommerce_single_product_summary', function () {
     echo '</p>';
 }, 6);
 
-// Tab "Thông tin bổ sung" → "Thông số kỹ thuật"
+// Tab "Mô tả sản phẩm" (bài mô tả + thông số) đứng đầu; tab thuộc tính (bảo hành, dòng sản phẩm) đứng sau
 add_filter('woocommerce_product_tabs', function ($tabs) {
     if (isset($tabs['description'])) {
         $tabs['description']['title'] = 'Mô tả sản phẩm';
+        $tabs['description']['priority'] = 5;
     }
     if (isset($tabs['additional_information'])) {
-        $tabs['additional_information']['title'] = 'Thông số kỹ thuật';
-        $tabs['additional_information']['priority'] = 5;
+        $tabs['additional_information']['title'] = 'Bảo hành';
+        $tabs['additional_information']['priority'] = 20;
     }
     unset($tabs['reviews']);
     return $tabs;

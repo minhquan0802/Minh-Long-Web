@@ -221,6 +221,82 @@ class ML_Bang_Gia_CLI
         WP_CLI::success("Danh sách mã không thấy ảnh: $ra/khong-thay.txt");
     }
 
+    /**
+     * Gom nguồn để viết mô tả (thông số Excel + link trang hãng + tính năng nổi bật trên trang hãng)
+     * → <ra>/nguon.json; đồng thời gắn link trang chính hãng vào sản phẩm (meta _ml_link_hang).
+     *
+     * ## OPTIONS
+     *
+     * <file>...
+     * : Các file bảng giá .xlsx.
+     *
+     * [--ra=<thu-muc>]
+     * : Thư mục kết quả. Mặc định: "mo-ta" cạnh file Excel.
+     *
+     * @subcommand nguon-mo-ta
+     */
+    public function nguon_mo_ta($args, $assoc)
+    {
+        $bg = new ML_Bang_Gia();
+        foreach ($args as $file) {
+            $hang = ml_bg_hang_tu_ten_file($file);
+            if ($hang !== '') {
+                $bg->doc($file, $hang, ml_bg_nguon_tu_ten_file($file));
+            }
+        }
+        $goc = dirname($args[0]);
+        $ra  = $assoc['ra'] ?? $goc . '/mo-ta';
+        $log = function ($s) {
+            WP_CLI::log($s);
+        };
+        $ds = (new ML_Nguon_Mo_Ta($ra, $goc . '/anh-that', $log))->gom($bg);
+        file_put_contents("$ra/nguon.json", wp_json_encode(array_values($ds), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+        $link = $tn = 0;
+        foreach ($ds as $ma => $n) {
+            $id = wc_get_product_id_by_sku($ma);
+            if ($id) {
+                update_post_meta($id, '_ml_link_hang', $n['link_hang']);
+            }
+            $link += $n['link_hang'] !== '' ? 1 : 0;
+            $tn   += $n['tinh_nang_hang'] ? 1 : 0;
+        }
+        WP_CLI::success(count($ds) . " sản phẩm · có link trang hãng: $link · có tính năng từ trang hãng: $tn → $ra/nguon.json");
+    }
+
+    /**
+     * Gắn bài mô tả đã viết vào sản phẩm: mỗi file <mã>.html trong thư mục (tên file như ảnh: "/" → "_").
+     * Thông số kỹ thuật lấy từ nguon.json (Excel) và nối vào cuối bài. Mô tả đã sửa tay thì bỏ qua.
+     *
+     * ## OPTIONS
+     *
+     * <thu-muc>
+     * : Thư mục chứa nguon.json và thư mục viet/ (các file <mã>.html).
+     *
+     * [--ghi-de]
+     * : Ghi đè cả mô tả đã bị sửa tay.
+     *
+     * @subcommand mo-ta
+     */
+    public function mo_ta($args, $assoc)
+    {
+        $thu_muc = rtrim($args[0], '/');
+        $nguon   = json_decode((string) file_get_contents("$thu_muc/nguon.json"), true);
+        if (!$nguon) {
+            WP_CLI::error("Không đọc được $thu_muc/nguon.json (chạy wp ml-gia nguon-mo-ta trước)");
+        }
+        $kq = array('ok' => 0, 'sua-tay' => 0, 'khong-co-sp' => 0, 'chua-viet' => 0);
+        foreach ($nguon as $n) {
+            $f = "$thu_muc/viet/" . ML_Anh_Hikvision::ten_file($n['ma']) . '.html';
+            if (!is_file($f)) {
+                $kq['chua-viet']++;
+                continue;
+            }
+            $kq[ML_Nhap_Gia::gan_mo_ta($n['ma'], file_get_contents($f), $n['thong_so_excel'], !empty($assoc['ghi-de']))]++;
+        }
+        WP_CLI::success("Đã gắn {$kq['ok']} · bỏ qua vì đã sửa tay {$kq['sua-tay']} · chưa viết {$kq['chua-viet']} · không có sản phẩm {$kq['khong-co-sp']}");
+    }
+
     /** Sắp theo danh mục rồi theo thứ tự trong file. */
     private function sap_xep(array $items)
     {
