@@ -75,7 +75,14 @@ jobs:
         env:
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
+          # Kiểm tra định dạng secret (dán nhầm thì dừng, không in nội dung ra log)
+          [[ "$HOST" =~ ^[a-z0-9_]+@[0-9a-zA-Z.-]+$ ]] || { echo "::error::DEPLOY_HOST phải dạng user@IP"; exit 1; }
+          [[ "$PORT" =~ ^[0-9]+$ ]] || { echo "::error::DEPLOY_PORT phải là số"; exit 1; }
+          [[ "$KEY" == "-----BEGIN OPENSSH PRIVATE KEY-----"* ]] || { echo "::error::DEPLOY_SSH_KEY phải bắt đầu bằng -----BEGIN OPENSSH PRIVATE KEY-----"; exit 1; }
+          [[ "$KNOWN" == "[$(cut -d@ -f2 <<<"$HOST")]:$PORT "* ]] || { echo "::error::DEPLOY_KNOWN_HOSTS không khớp DEPLOY_HOST / DEPLOY_PORT"; exit 1; }
           install -m 700 -d ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
