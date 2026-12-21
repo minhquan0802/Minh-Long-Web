@@ -1,0 +1,23 @@
+/* Trang "Nhập bảng giá" */
+.ml-bg-card { background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 4px 20px 16px; margin: 16px 0; max-width: 1100px; }
+.ml-bg-card h2 { margin-top: 16px; }
+.ml-bg-form input[type=file] { padding: 12px; border: 2px dashed #8c8f94; border-radius: 6px; width: 100%; max-width: 640px; background: #f6f7f7; }
+.ml-bg-so { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 12px 0 16px; }
+.ml-bg-o { border: 1px solid #dcdcde; border-radius: 6px; padding: 10px 12px; background: #f6f7f7; }
+.ml-bg-o strong { display: block; font-size: 24px; line-height: 1.2; }
+.ml-bg-o span { color: #50575e; }
+.ml-bg-o.xanh strong { color: #008a20; }
+.ml-bg-o.cam strong { color: #b26200; }
+.ml-bg-o.do strong { color: #d63638; }
+.ml-bg details { margin: 10px 0; }
+.ml-bg details > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.ml-bg details table { margin-top: 6px; }
+.ml-bg details ul { margin: 6px 0 0 18px; list-style: disc; }
+.ml-bg-thanh { height: 14px; background: #f0f0f1; border-radius: 7px; overflow: hidden; max-width: 640px; }
+.ml-bg-thanh span { display: block; height: 100%; background: #2271b1; transition: width .3s; }
+.ml-bg-trang-thai { font-weight: 600; }
+.ml-bg-kq li { font-size: 14px; }
+.ml-bg-cong-cu { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ml-bg-cuon { max-height: 520px; overflow: auto; border: 1px solid #dcdcde; }
+.ml-bg-cuon thead th { position: sticky; top: 0; background: #f6f7f7; }
+.ml-bg-cuon td code { white-space: nowrap; }

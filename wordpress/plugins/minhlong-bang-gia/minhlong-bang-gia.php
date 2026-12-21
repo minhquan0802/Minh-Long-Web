@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Minh Long – Nhập bảng giá
  * Description: Nhập bảng giá nhà cung cấp (Excel Hikvision, IMOU…) thành sản phẩm WooCommerce: đọc, xem trước, rồi mới ghi.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Requires at least: 7.2
  * Requires PHP: 8.3
  * Author: Minh Long
@@ -22,6 +22,12 @@ require ML_BG_DIR . '/inc/class-ml-bang-gia.php';
 require ML_BG_DIR . '/inc/class-ml-nhap-gia.php';
 require ML_BG_DIR . '/inc/class-ml-anh-hikvision.php';
 require ML_BG_DIR . '/inc/class-ml-nguon-mo-ta.php';
+require ML_BG_DIR . '/inc/class-ml-anh-imou.php';
+
+if (is_admin()) {
+    require ML_BG_DIR . '/inc/class-ml-admin.php';
+    ML_Bang_Gia_Admin::init();
+}
 
 if (defined('WP_CLI') && WP_CLI) {
     require ML_BG_DIR . '/inc/class-ml-cli.php';
@@ -44,4 +50,18 @@ function ml_bg_hang_tu_ten_file($file)
 function ml_bg_nguon_tu_ten_file($file)
 {
     return trim(preg_replace('/\.xlsx$/i', '', basename($file)));
+}
+
+/** Thư mục ảnh chính hãng + bản lưu tạm sitemap: uploads/ml-bang-gia/anh-that (chặn truy cập từ ngoài). */
+function ml_bg_thu_muc_anh()
+{
+    $goc = wp_upload_dir()['basedir'] . '/ml-bang-gia';
+    if (!is_dir("$goc/anh-that")) {
+        wp_mkdir_p("$goc/anh-that");
+    }
+    if (!is_file("$goc/.htaccess")) {
+        file_put_contents("$goc/.htaccess", "Require all denied\nDeny from all\n");
+        file_put_contents("$goc/index.php", "<?php // Silence is golden.\n");
+    }
+    return "$goc/anh-that";
 }

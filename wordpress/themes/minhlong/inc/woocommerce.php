@@ -182,9 +182,23 @@ add_action('woocommerce_single_product_summary', function () {
     if ($sku) {
         echo '<span>Mã: ' . esc_html($sku) . '</span>';
     }
-    echo '<span class="' . ($product->is_in_stock() ? 'ml-in-stock' : 'ml-out-stock') . '">' . ($product->is_in_stock() ? 'Còn hàng' : 'Tạm hết hàng') . '</span>';
+    echo ml_nhan_html($product);
     echo '</p>';
+    if ($product->get_meta('_ml_nhan') === 'ngung') {
+        echo '<p class="ml-ngung-kd">Sản phẩm đã <strong>ngừng kinh doanh</strong>. Liên hệ Minh Long để được tư vấn mã thay thế tương đương.</p>';
+    }
 }, 6);
+
+/**
+ * Nhãn sản phẩm theo cột tình trạng trong bảng giá nhà cung cấp (gắn khi nhập bảng giá):
+ * "Sắp về" (COMING SOON) · "Ngừng kinh doanh" (BÁN HẾT, BỎ MẪU).
+ */
+function ml_nhan_html($product)
+{
+    $nhan = array('sap-ve' => 'Sắp về', 'ngung' => 'Ngừng kinh doanh');
+    $k    = $product ? (string) $product->get_meta('_ml_nhan') : '';
+    return isset($nhan[$k]) ? '<span class="ml-nhan ml-nhan-' . esc_attr($k) . '">' . esc_html($nhan[$k]) . '</span>' : '';
+}
 
 // Tab "Mô tả sản phẩm" (bài mô tả + thông số) đứng đầu; tab thuộc tính (bảo hành, dòng sản phẩm) đứng sau
 add_filter('woocommerce_product_tabs', function ($tabs) {

@@ -27,7 +27,7 @@ $pct     = ml_discount_percent($product);
     }
     ?>
     <?php if ($pct) : ?><span class="onsale">-<?php echo (int) $pct; ?>%</span><?php endif; ?>
-    <?php if (!$product->is_in_stock()) : ?><span class="ml-badge-out">Tạm hết hàng</span><?php endif; ?>
+    <?php echo ml_nhan_html($product); ?>
   </a>
   <div class="ml-product-body">
     <?php if ($brand) : ?><span class="ml-product-brand"><?php echo esc_html($brand); ?></span><?php endif; ?>

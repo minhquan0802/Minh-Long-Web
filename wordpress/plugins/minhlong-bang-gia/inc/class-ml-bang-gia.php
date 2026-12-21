@@ -81,6 +81,39 @@ class ML_Bang_Gia
         return $this;
     }
 
+    /** Dữ liệu đã đọc → mảng lưu được (JSON): ảnh chỉ giữ đường dẫn file Excel + vị trí trong file. */
+    public function xuat()
+    {
+        $items = $this->items;
+        foreach ($items as &$sp) {
+            if ($sp['anh']) {
+                unset($sp['anh']['file']);
+            }
+        }
+        return array('items' => $items, 'giai_phap' => $this->giai_phap, 'ngung_sx' => $this->ngung_sx, 'canh_bao' => $this->canh_bao);
+    }
+
+    /** Nạp lại từ xuat(); file Excel chỉ mở (chế độ lấy ảnh) khi cần. */
+    public static function nap(array $d)
+    {
+        $bg = new self();
+        $mo = array();
+        foreach ($d['items'] as $ma => $sp) {
+            if (!empty($sp['anh']['xlsx'])) {
+                $f = $sp['anh']['xlsx'];
+                if (!isset($mo[$f]) && is_file($f)) {
+                    $mo[$f] = new ML_Xlsx($f, true);
+                }
+                $sp['anh'] = isset($mo[$f]) ? $sp['anh'] + array('file' => $mo[$f]) : null;
+            }
+            $bg->items[$ma] = $sp;
+        }
+        $bg->giai_phap = $d['giai_phap'];
+        $bg->ngung_sx  = $d['ngung_sx'];
+        $bg->canh_bao  = $d['canh_bao'];
+        return $bg;
+    }
+
     /** Sau khi đọc hết các file: đối chiếu giá THÔNG BÁO, đánh dấu mã ngừng SX. */
     public function hoan_tat()
     {
@@ -333,7 +366,7 @@ class ML_Bang_Gia
             'thong_so' => $dong_mo_ta,
             'anh'      => null,
             'ngung_sx' => false,
-        ), $f, array('tinh_trang' => self::tinh_trang($f['tinh_trang'])));
+        ), $f, array('tinh_trang' => self::tinh_trang($f['tinh_trang']), 'nhan' => self::nhan($f['tinh_trang'])));
     }
 
     /** Thêm sản phẩm; mã trùng (vd. phụ kiện lặp ở nhiều sheet) thì gộp, giá lệch thì cảnh báo. */
@@ -393,7 +426,7 @@ class ML_Bang_Gia
             $ma  = $dong_sp[$chon];
             $len = strlen((string) $x->file_bytes($img['path']));
             if (!isset($this->items[$ma]['anh']) || $len > $this->items[$ma]['anh']['bytes']) {
-                $this->items[$ma]['anh'] = array('path' => $img['path'], 'bytes' => $len, 'file' => $x);
+                $this->items[$ma]['anh'] = array('path' => $img['path'], 'bytes' => $len, 'file' => $x, 'xlsx' => $x->duong_dan);
             }
         }
     }
@@ -496,13 +529,26 @@ class ML_Bang_Gia
         return strlen($so) >= 4 ? (int) $so : null;
     }
 
-    /** Tình trạng → instock / outofstock (giữ chữ gốc để xem). */
+    /**
+     * Nhãn hiện trên web theo cột tình trạng (đọc lại mỗi lần nhập, đổi thì nhãn đổi theo):
+     * "BÁN HẾT, BỎ MẪU" → 'ngung' (Ngừng kinh doanh) · "COMING SOON" → 'sap-ve' (Sắp về) · còn lại: không nhãn
+     * ("Có sẵn", "Liên hệ", "Đặt hàng", "Tháng 1 có hàng"… hiện bình thường).
+     */
+    public static function nhan($v)
+    {
+        $t = mb_strtoupper(trim((string) $v));
+        if (preg_match('/BỎ MẪU|NGỪNG KINH DOANH|NGỪNG BÁN|DISCONTINUED|EOL/u', $t)) {
+            return 'ngung';
+        }
+        if (preg_match('/COMING SOON|SẮP VỀ|SẮP CÓ/u', $t)) {
+            return 'sap-ve';
+        }
+        return '';
+    }
+
+    /** Web chỉ trưng bày giá, không có "hết hàng": mọi dòng trong bảng giá đều là đang bán. */
     public static function tinh_trang($v)
     {
-        $t = mb_strtolower(trim((string) $v));
-        if ($t !== '' && preg_match('/hết|ngừng|tạm dừng/u', $t)) {
-            return 'outofstock';
-        }
         return 'instock';
     }
 

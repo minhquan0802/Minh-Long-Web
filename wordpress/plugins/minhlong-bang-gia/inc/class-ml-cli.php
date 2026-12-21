@@ -48,7 +48,7 @@ class ML_Bang_Gia_CLI
         // Bảng sản phẩm (UTF-8 có BOM để Excel mở đúng tiếng Việt)
         $csv = fopen("$ra/san-pham.csv", 'w');
         fwrite($csv, "\xEF\xBB\xBF");
-        fputcsv($csv, array('Mã', 'Tên trên web', 'Hãng', 'Danh mục', 'Giá', 'Giá số lượng', 'Tình trạng', 'Bảo hành', 'Ngừng SX', 'Ảnh', 'Cỡ ảnh', 'Sheet', 'Dòng Excel', 'Dòng sản phẩm', 'Dòng đầu mô tả', 'Số dòng thông số'));
+        fputcsv($csv, array('Mã', 'Tên trên web', 'Hãng', 'Danh mục', 'Giá', 'Giá số lượng', 'Nhãn', 'Bảo hành', 'Ngừng SX', 'Ảnh', 'Cỡ ảnh', 'Sheet', 'Dòng Excel', 'Dòng sản phẩm', 'Dòng đầu mô tả', 'Số dòng thông số'));
         $dem = array('sp' => 0, 'co_gia' => 0, 'co_anh' => 0, 'anh_nho' => 0);
         $theo_dm = array();
         foreach ($this->sap_xep($bg->items) as $sp) {
@@ -68,7 +68,7 @@ class ML_Bang_Gia_CLI
             fputcsv($csv, array(
                 $sp['ma'], $sp['ten'], $sp['hang'], $sp['danh_muc'],
                 $sp['gia'] ?? 'Liên hệ', $sp['gia_so_luong'] ?? '',
-                $sp['tinh_trang'] === 'instock' ? 'Còn hàng' : 'Hết hàng', $sp['bao_hanh'],
+                array('ngung' => 'Ngừng kinh doanh', 'sap-ve' => 'Sắp về')[$sp['nhan']] ?? '', $sp['bao_hanh'],
                 $sp['ngung_sx'] ? (is_string($sp['ngung_sx']) ? 'Thay bằng ' . $sp['ngung_sx'] : 'Có') : '',
                 $anh, $co, $sp['sheet'] . (!empty($sp['cung_o']) ? ' (+' . implode(', ', $sp['cung_o']) . ')' : ''),
                 $sp['dong_excel'], $sp['dong'], $sp['dong_dau'], count($sp['thong_so']),
@@ -154,6 +154,7 @@ class ML_Bang_Gia_CLI
         $n = new ML_Nhap_Gia($bg, $assoc['anh-that'] ?? null, $ghi ? $log : null);
         $n->chay($ghi);
         if ($ghi) {
+            WP_CLI::log('Link trang chính hãng: ' . $n->gan_lien_ket(array_keys($bg->items)) . ' sản phẩm');
             wp_defer_term_counting(false);
             // Trang chủ: các khối sản phẩm theo danh mục mới
             set_theme_mod('ml_home_cats', 'camera-quan-sat, dau-ghi-hinh, thiet-bi-mang, phu-kien');
@@ -165,7 +166,7 @@ class ML_Bang_Gia_CLI
         WP_CLI::log('');
         WP_CLI::log(($ghi ? 'ĐÃ GHI' : 'XEM TRƯỚC (chưa ghi gì)') . ':');
         WP_CLI::log("  Tạo mới: {$t['tao']} · Cập nhật: {$t['cap_nhat']} (đổi giá {$t['doi_gia']}, giữ tên đã sửa tay {$t['giu_ten']})");
-        WP_CLI::log("  Hết hàng (không còn trong bảng giá): {$t['het_hang']} · Ẩn vì ngừng SX: {$t['an_ngung_sx']}");
+        WP_CLI::log("  Ẩn vì ngừng sản xuất: {$t['an_ngung_sx']} (sản phẩm không có trong bảng giá: để nguyên)");
         if ($ghi) {
             WP_CLI::log("  Ảnh: gắn mới {$t['anh_moi']}, thay ảnh tạm bằng ảnh thật {$t['anh_thay']}");
         }
@@ -176,7 +177,8 @@ class ML_Bang_Gia_CLI
     }
 
     /**
-     * Tải ảnh chính hãng từ hikvision.com cho các mã Hikvision trong bảng giá (ảnh đã có thì bỏ qua).
+     * Tải ảnh chính hãng (hikvision.com theo mã, imou.com theo dòng sản phẩm) cho các mã trong bảng giá
+     * (ảnh đã có thì bỏ qua; không tìm thấy thì giữ ảnh trong Excel).
      * Sau đó chạy: wp ml-gia nhap … --anh-that=<thư mục> --xac-nhan để thay ảnh tạm.
      *
      * ## OPTIONS
@@ -191,6 +193,7 @@ class ML_Bang_Gia_CLI
      * : Chỉ tải tối đa từng này ảnh (để thử).
      *
      * @subcommand anh-hikvision
+     * @alias anh-hang
      */
     public function anh_hikvision($args, $assoc)
     {
@@ -216,7 +219,16 @@ class ML_Bang_Gia_CLI
         $kq = (new ML_Anh_Hikvision($ra, function ($s) {
             WP_CLI::log($s);
         }))->tai($ma, (int) ($assoc['gioi-han'] ?? 0));
-        WP_CLI::log("Đã có sẵn: {$kq['da_co']} · Tải mới: {$kq['tai']} · Không thấy trên trang hãng: {$kq['khong_thay']} · Lỗi: {$kq['loi']}");
+        WP_CLI::log("Hikvision — đã có: {$kq['da_co']} · tải mới: {$kq['tai']} · không thấy trên trang hãng: {$kq['khong_thay']} · lỗi: {$kq['loi']}");
+        $imou = array();
+        foreach ($bg->items as $m => $sp) {
+            if ($sp['hang'] === 'IMOU') {
+                $imou[$m] = array($sp['ten_goi'] ?? '', $sp['ten']);
+            }
+        }
+        $ki = (new ML_Anh_Imou($ra))->tai($imou);
+        WP_CLI::log("IMOU — đã có: {$ki['da_co']} · tải mới: {$ki['tai']} · không thấy (giữ ảnh Excel): {$ki['khong_thay']} · lỗi: {$ki['loi']}");
+        $kq['khong_thay_ma'] = array_merge($kq['khong_thay_ma'], $ki['khong_thay_ma']);
         file_put_contents("$ra/khong-thay.txt", implode("\n", $kq['khong_thay_ma']) . "\n");
         WP_CLI::success("Danh sách mã không thấy ảnh: $ra/khong-thay.txt");
     }

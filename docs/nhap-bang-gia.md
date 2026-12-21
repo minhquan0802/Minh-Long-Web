@@ -1,18 +1,36 @@
 # Nhập bảng giá nhà cung cấp hàng loạt — kế hoạch
 
-> Trạng thái: **giai đoạn 1 đã code** — plugin `wordpress/plugins/minhlong-bang-gia/` (21/12/2026).
-> Đã thử trên bản web riêng (cổng 3100), chưa chạy trên web chính.
+> Trạng thái: **giai đoạn 1 + 2 đã xong** — plugin `wordpress/plugins/minhlong-bang-gia/`, trang admin "Sản phẩm → Nhập bảng giá" (21/12/2026).
+> Đã nhập 403 sản phẩm thật vào web chính (cổng 3000).
 
-## Cách dùng hằng tháng (trong thư mục `wordpress/`, Git Bash)
+## Cách dùng hằng tháng — trong admin (cho nhân viên)
+
+**wp-admin → Sản phẩm → Nhập bảng giá**
+
+1. Chọn file Excel nhà cung cấp gửi (chọn nhiều file cùng lúc được; **tên file phải có tên hãng**:
+   `HIKVISION…`, `IMOU…`) → **Đọc file & xem trước**. Bước này chưa đổi gì trên web.
+2. Xem trước: số sản phẩm mới / đổi giá (giá cũ → mới) / ẩn vì ngừng SX, danh sách chi tiết.
+3. Tích "Tải ảnh chính hãng" (hikvision.com, imou.com) nếu muốn → **Xác nhận nhập vào web**. Web nhập từng lô 20 sản phẩm,
+   có thanh tiến độ (403 sản phẩm ≈ 15 giây; ảnh ≈ 2 giây / ảnh). Lỡ đóng trang → mở lại lần nhập
+   trong "Lịch sử" → **Tiếp tục nhập**.
+4. Xong: xem kết quả. Nhập nhầm → **Hoàn tác lần nhập này** (chỉ lần gần nhất): trả giá cũ,
+   chuyển sản phẩm mới tạo vào thùng rác. Tên, mô tả, ảnh đã đổi thì giữ nguyên.
+
+File tải lên lưu ở `wp-content/uploads/ml-bang-gia/` (chặn truy cập từ ngoài), giữ 15 lần nhập gần nhất.
+Trên hosting cần giới hạn PHP đủ lớn (cPanel → Select PHP Version → Options):
+`upload_max_filesize 64M`, `post_max_size 64M`, `memory_limit 512M`, `max_execution_time 300`.
+Máy chạy thử đã đặt sẵn trong `wordpress/php/uploads.ini`.
+
+## Cách dùng bằng lệnh (người kỹ thuật, trong thư mục `wordpress/`, Git Bash)
 
 1. Bỏ file Excel mới của nhà cung cấp vào `excel/` (tên file phải có tên hãng: `HIKVISION…`, `IMOU…`).
 2. Xem trước (không ghi gì): xuất `excel/xem-truoc/san-pham.csv` để mở bằng Excel kiểm tra tên, giá, danh mục.
    ```bash
    MSYS_NO_PATHCONV=1 docker compose run --rm cli php -d memory_limit=1024M /usr/local/bin/wp ml-gia xem-truoc /excel/HIKVISION*.xlsx /excel/IMOU*.xlsx
    ```
-3. Tải ảnh chính hãng Hikvision (khách cho phép; ảnh đã có thì bỏ qua; ~1 giây / ảnh):
+3. Tải ảnh chính hãng Hikvision + IMOU (khách cho phép; ảnh đã có thì bỏ qua; ~1 giây / ảnh; không thấy thì giữ ảnh Excel):
    ```bash
-   MSYS_NO_PATHCONV=1 docker compose run --rm cli php -d memory_limit=512M /usr/local/bin/wp ml-gia anh-hikvision /excel/HIKVISION*.xlsx
+   MSYS_NO_PATHCONV=1 docker compose run --rm cli php -d memory_limit=512M /usr/local/bin/wp ml-gia anh-hang /excel/HIKVISION*.xlsx /excel/IMOU*.xlsx
    ```
 4. Tính trước thay đổi (bỏ `--xac-nhan`), rồi ghi thật (tạo mốc khôi phục trước khi ghi):
    ```bash
@@ -63,7 +81,7 @@ Excel nhà cung cấp ──► [Bộ chuyển đổi riêng từng hãng] ─�
 | `hang` | IMOU | → Thương hiệu (`product_brand`) |
 | `danh_muc` | Camera quan sát > Camera IMOU | Theo bảng ánh xạ "tên sheet → danh mục web" |
 | `gia` | 1069000 | Trống → web hiện "Liên hệ" (đã có sẵn) |
-| `tinh_trang` | còn hàng / hết hàng / ngừng kinh doanh | Chuẩn hoá từ "HÀNG CÓ SẴN ", "Liên hệ"… |
+| (tình trạng) | — | Không dùng: web chỉ trưng bày giá, không có "còn / hết hàng" |
 | `bao_hanh` | 24 tháng | |
 | `thong_so` | các dòng "•" | Tách thành danh sách / bảng ở tab "Thông số kỹ thuật" |
 | `anh` | tên file theo mã | Xem mục Ảnh |
@@ -72,9 +90,9 @@ Excel nhà cung cấp ──► [Bộ chuyển đổi riêng từng hãng] ─�
 ## Quy tắc nhập
 
 1. **So khớp theo mã**: có rồi → cập nhật; chưa có → tạo mới. Không bao giờ tạo trùng.
-2. **Không ghi đè phần đã sửa tay trên web**: lần cập nhật sau mặc định **chỉ đổi giá + tình trạng**.
+2. **Không ghi đè phần đã sửa tay trên web**: lần cập nhật sau mặc định **chỉ đổi giá**.
    Tên, mô tả, ảnh, link Shopee/TikTok do Minh Long viết / gắn thì giữ nguyên.
-3. **Hàng có trên web nhưng không còn trong bảng mới** → "Tạm hết hàng" hoặc ẩn, **không xoá**.
+3. **Sản phẩm không có trong bảng giá mới** → **để nguyên, không đụng tới** (không ẩn, không xoá, không "hết hàng").
    Sheet "Mã ngừng SX" → ẩn các mã đó.
 4. **Giá**: theo chính sách giá (xem câu hỏi 1).
 5. **Xem trước rồi mới ghi**, ví dụ:
@@ -101,7 +119,7 @@ Excel nhà cung cấp ──► [Bộ chuyển đổi riêng từng hãng] ─�
 **Đề xuất: A, làm 2 giai đoạn**
 
 1. **Giai đoạn 1**: bộ chuyển đổi Hikvision + IMOU, bảng chuẩn, bộ nhập có xem trước
-   (hàng đã có: chỉ giá + tình trạng; hàng chưa có: tạo mới). Chạy bằng lệnh để thử với 2 file thật.
+   (hàng đã có: chỉ đổi giá; hàng chưa có: tạo mới). Chạy bằng lệnh để thử với 2 file thật.
 2. **Giai đoạn 2**: trang "Nhập bảng giá" trong admin cho nhân viên, có lịch sử các lần nhập + nút hoàn tác.
 
 Trước khi chạy thật lần đầu: tạo mốc khôi phục (tag git + `backups/`), xem `backups/*/KHOI-PHUC.txt`.

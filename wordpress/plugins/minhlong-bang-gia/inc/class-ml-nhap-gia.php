@@ -6,8 +6,8 @@
  * - Khớp theo mã (SKU). Có rồi → cập nhật; chưa có → tạo mới. Không tạo trùng.
  * - Lần nhập sau chỉ đổi GIÁ + TÌNH TRẠNG. Tên / mô tả / ảnh chỉ đổi khi chưa ai sửa tay
  *   (so với bản máy tạo ra lần trước, lưu trong meta).
- * - Hàng của hãng có trong bảng giá mới nhưng không còn dòng nào → "Hết hàng", không xoá.
- * - Mã ngừng sản xuất → ẩn khỏi cửa hàng + hết hàng.
+ * - Sản phẩm không có trong bảng giá mới: để nguyên, không đụng tới.
+ * - Mã ngừng sản xuất → ẩn khỏi web. (Web chỉ trưng bày giá: không có "hết hàng".)
  * - Ảnh lấy từ Excel đánh dấu "ảnh tạm"; có ảnh thật (thư mục ảnh đặt tên theo mã) thì thay.
  */
 
@@ -57,8 +57,11 @@ class ML_Nhap_Gia
     private $bg;
     private $anh_that;   // thư mục ảnh thật (tên file = mã), có thể null
     private $log;        // hàm ghi log
-    public $thong_ke = array('tao' => 0, 'cap_nhat' => 0, 'doi_gia' => 0, 'giu_ten' => 0, 'het_hang' => 0, 'an_ngung_sx' => 0, 'anh_moi' => 0, 'anh_thay' => 0);
+    public $thong_ke = array('tao' => 0, 'cap_nhat' => 0, 'doi_gia' => 0, 'giu_ten' => 0, 'an_ngung_sx' => 0, 'anh_moi' => 0, 'anh_thay' => 0);
     public $doi_gia = array();   // mã => array(cũ, mới)
+    public $ds_tao = array();    // mã => array(tên, giá, danh mục) — để xem trước
+    /** Dữ liệu để hoàn tác lần nhập: sản phẩm tạo mới + giá / tình trạng cũ của sản phẩm bị cập nhật. */
+    public $hoan_tac = array('tao' => array(), 'cu' => array());
 
     public function __construct(ML_Bang_Gia $bg, $anh_that = null, $log = null)
     {
@@ -72,9 +75,16 @@ class ML_Nhap_Gia
      */
     public function chay($ghi)
     {
-        $hang_co_mat = array();
-        foreach ($this->bg->items as $ma => $sp) {
-            $hang_co_mat[$sp['hang']] = true;
+        $this->xu_ly(array_keys($this->bg->items), $ghi);
+        $this->hoan_tat($ghi);
+        return $this;
+    }
+
+    /** Nhập một phần danh sách (theo mã) — trang admin chạy từng lô để không quá giới hạn thời gian của host. */
+    public function xu_ly(array $cac_ma, $ghi)
+    {
+        foreach ($cac_ma as $ma) {
+            $sp = $this->bg->items[$ma];
             $id = wc_get_product_id_by_sku($ma);
             if ($id) {
                 $this->cap_nhat(wc_get_product($id), $sp, $ghi);
@@ -82,11 +92,128 @@ class ML_Nhap_Gia
                 $this->tao($sp, $ghi);
             }
         }
-        $this->danh_dau_het_hang(array_keys($hang_co_mat), $ghi);
+        return $this;
+    }
+
+    /** Bước cuối: trang giải pháp. (Sản phẩm không có trong bảng giá mới thì để nguyên.) */
+    public function hoan_tat($ghi)
+    {
         if ($ghi) {
             $this->trang_giai_phap();
+        } else {
+            // Xem trước: thiết bị chỉ có trong trang giải pháp, chưa có trên web → cũng sẽ được tạo
+            $da_xet = array();
+            foreach ($this->bg->giai_phap as $sheet => $ds) {
+                foreach ($ds as $tb) {
+                    $ma = $tb['ma'];
+                    if (isset($this->bg->items[$ma]) || isset($da_xet[$ma]) || wc_get_product_id_by_sku($ma)) {
+                        continue;
+                    }
+                    $da_xet[$ma] = true;
+                    $this->thong_ke['tao']++;
+                    $this->ds_tao[$ma] = array(ML_Bang_Gia::dat_ten($tb['he_thong'], $tb['hang'], $ma, 'Thiết bị'), null, self::danh_muc_giai_phap($tb['he_thong']) . " (thiết bị trong trang $sheet)");
+                }
+            }
         }
         return $this;
+    }
+
+    /**
+     * Gắn link trang sản phẩm chính hãng (meta _ml_link_hang, theme hiện "Xem thông tin chính hãng…").
+     * Hikvision theo mã (sitemap hikvision.com), IMOU theo dòng sản phẩm ("Tên gọi" → imou.com/vn).
+     * Chỉ đọc sitemap (lưu tạm 7 ngày), không tải từng trang. Không tìm thấy thì giữ link cũ (nếu có).
+     * @return int số sản phẩm có link
+     */
+    public function gan_lien_ket(array $cac_ma)
+    {
+        $thu_muc = $this->anh_that ?: ml_bg_thu_muc_anh();
+        $hik  = new ML_Anh_Hikvision($thu_muc);
+        $imou = new ML_Anh_Imou($thu_muc);
+        $da_doc_hik = false;
+        $co = 0;
+        foreach ($cac_ma as $ma) {
+            $sp = $this->bg->items[$ma] ?? null;
+            $id = $sp ? wc_get_product_id_by_sku($ma) : 0;
+            if (!$id) {
+                continue;
+            }
+            $url = null;
+            if ($sp['hang'] === 'Hikvision') {
+                if (!$da_doc_hik) {
+                    $hik->doc_sitemap();
+                    $da_doc_hik = true;
+                }
+                $url = $hik->tim_trang($ma);
+            } elseif ($sp['hang'] === 'IMOU') {
+                $url = $imou->tim_trang($sp['ten_goi'] ?? '', $sp['ten']);
+            }
+            if ($url) {
+                update_post_meta($id, '_ml_link_hang', esc_url_raw($url));
+                $co++;
+            }
+        }
+        return $co;
+    }
+
+    /** Chỉ gắn ảnh thật (thư mục ảnh) cho một mã — dùng sau khi tải ảnh chính hãng, không đụng giá / nội dung. */
+    public function gan_anh_that($ma)
+    {
+        $id = wc_get_product_id_by_sku($ma);
+        if (!$id || !isset($this->bg->items[$ma])) {
+            return false;
+        }
+        $sp = $this->bg->items[$ma];
+        $sp['anh'] = null;   // không dùng lại ảnh Excel ở bước này
+        $truoc = $this->thong_ke['anh_moi'] + $this->thong_ke['anh_thay'];
+        $this->gan_anh(wc_get_product($id), $sp, false);
+        return $this->thong_ke['anh_moi'] + $this->thong_ke['anh_thay'] > $truoc;
+    }
+
+    /** Mã cần ảnh thật: sản phẩm chưa có ảnh hoặc đang dùng ảnh tạm từ Excel. */
+    public static function can_anh_that($ma)
+    {
+        $id = wc_get_product_id_by_sku($ma);
+        if (!$id) {
+            return false;
+        }
+        return !get_post_thumbnail_id($id) || get_post_meta($id, self::META_ANH_TAM, true);
+    }
+
+    /** Giá / tình trạng hiện tại của sản phẩm (để hoàn tác). */
+    private static function anh_chup(WC_Product $p)
+    {
+        return array('gia' => $p->get_regular_price(), 'gia_km' => $p->get_sale_price(), 'kho' => $p->get_stock_status(), 'hien' => $p->get_catalog_visibility(), 'nhan' => (string) $p->get_meta('_ml_nhan'));
+    }
+
+    /**
+     * Hoàn tác một lần nhập: trả giá / tình trạng cũ, chuyển sản phẩm tạo mới vào thùng rác.
+     * (Tên, mô tả, ảnh đã đổi thì giữ nguyên.)
+     */
+    public static function hoan_tac(array $du_lieu)
+    {
+        $kq = array('tra_gia' => 0, 'xoa' => 0);
+        foreach ($du_lieu['cu'] as $id => $c) {
+            $p = wc_get_product($id);
+            if (!$p) {
+                continue;
+            }
+            $p->set_regular_price($c['gia']);
+            $p->set_sale_price($c['gia_km']);
+            $p->set_stock_status($c['kho']);
+            $p->set_catalog_visibility($c['hien']);
+            if (isset($c['nhan'])) {
+                $p->update_meta_data('_ml_nhan', $c['nhan']);
+            }
+            $p->save();
+            $kq['tra_gia']++;
+        }
+        foreach ($du_lieu['tao'] as $id) {
+            if (get_post($id)) {
+                wp_trash_post($id);
+                $kq['xoa']++;
+            }
+        }
+        return $kq;
     }
 
     /* ---------- Sản phẩm ---------- */
@@ -94,6 +221,7 @@ class ML_Nhap_Gia
     private function tao(array $sp, $ghi)
     {
         $this->thong_ke['tao']++;
+        $this->ds_tao[$sp['ma']] = array($sp['ten'], $sp['gia'], $sp['danh_muc']);
         if (!$ghi) {
             return;
         }
@@ -104,6 +232,7 @@ class ML_Nhap_Gia
         $p->set_status('publish');
         $p->update_meta_data(self::META_QUAN_LY, $sp['nguon']);
         $id = $p->save();
+        $this->hoan_tac['tao'][] = $id;
         $this->gan_anh($p, $sp, true);
         ($this->log)("+ {$sp['ma']}  {$sp['ten']}");
         return $id;
@@ -126,6 +255,7 @@ class ML_Nhap_Gia
         if (!$ghi) {
             return;
         }
+        $this->hoan_tac['cu'][$p->get_id()] = self::anh_chup($p);
         if ($duoc_doi_noi_dung && $p->get_meta(self::META_MO_TA) === md5($p->get_description())) {
             $this->dien_noi_dung($p, $sp);
         } elseif ($duoc_doi_noi_dung) {
@@ -174,17 +304,17 @@ class ML_Nhap_Gia
         $p->set_regular_price($sp['gia'] === null ? '' : (string) $sp['gia']);
         $p->set_sale_price('');
         $p->update_meta_data('_ml_gia_so_luong', $sp['gia_so_luong'] === null ? '' : (string) $sp['gia_so_luong']);
+        // Web chỉ trưng bày giá: không có "hết hàng". Không bán nữa = ẩn khỏi web.
+        $p->set_stock_status('instock');
         if ($sp['ngung_sx']) {
-            $p->set_stock_status('outofstock');
             $p->set_catalog_visibility('hidden');
             $this->thong_ke['an_ngung_sx']++;
-        } else {
-            $p->set_stock_status($sp['tinh_trang']);
-            if ($p->get_catalog_visibility() === 'hidden' && $p->get_meta('_ml_an_vi_ngung')) {
-                $p->set_catalog_visibility('visible');
-            }
+        } elseif ($p->get_catalog_visibility() === 'hidden' && $p->get_meta('_ml_an_vi_ngung')) {
+            $p->set_catalog_visibility('visible');   // hết nằm trong danh sách ngừng SX → hiện lại
         }
         $p->update_meta_data('_ml_an_vi_ngung', $sp['ngung_sx'] ? '1' : '');
+        // Nhãn theo cột tình trạng: "ngung" = Ngừng kinh doanh, "sap-ve" = Sắp về (theme hiện nhãn)
+        $p->update_meta_data('_ml_nhan', $sp['nhan'] ?? '');
     }
 
     /**
@@ -259,32 +389,6 @@ class ML_Nhap_Gia
         }
         update_post_meta($id, '_wp_attachment_image_alt', $sp['ten']);
         return (int) $id;
-    }
-
-    /** Hàng do bộ nhập quản lý, cùng hãng, nhưng không còn trong bảng giá mới → hết hàng. */
-    private function danh_dau_het_hang(array $hang, $ghi)
-    {
-        $ids = get_posts(array(
-            'post_type' => 'product', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids',
-            'meta_query' => array(array('key' => self::META_QUAN_LY, 'compare' => 'EXISTS')),
-        ));
-        foreach ($ids as $id) {
-            $p = wc_get_product($id);
-            // Thiết bị chỉ có trong trang giải pháp (không có trong bảng giá) thì không tính là "mất khỏi bảng giá"
-            if (!$p || isset($this->bg->items[$p->get_sku()]) || isset($this->ma_giai_phap()[$p->get_sku()])) {
-                continue;
-            }
-            $hang_sp = wp_get_object_terms($id, 'product_brand', array('fields' => 'names'));
-            if (!array_intersect((array) $hang_sp, $hang) || $p->get_stock_status() === 'outofstock') {
-                continue;
-            }
-            $this->thong_ke['het_hang']++;
-            if ($ghi) {
-                $p->set_stock_status('outofstock');
-                $p->save();
-                ($this->log)("- {$p->get_sku()} không còn trong bảng giá → hết hàng");
-            }
-        }
     }
 
     /** Mã của các thiết bị trong trang giải pháp. */
@@ -439,12 +543,8 @@ class ML_Nhap_Gia
                         'nguon' => $sheet, 'danh_muc' => self::danh_muc_giai_phap($tb['he_thong']),
                     ), true);
                 } elseif (!isset($this->bg->items[$tb['ma']])) {
-                    // Đã tạo từ lần trước: vẫn bán ("Liên hệ") + nhận ảnh chính hãng nếu đã tải
+                    // Đã tạo từ lần trước: nhận ảnh chính hãng nếu đã tải
                     $p = wc_get_product($id);
-                    if ($p->get_stock_status() !== 'instock') {
-                        $p->set_stock_status('instock');
-                        $p->save();
-                    }
                     $this->gan_anh($p, array('ma' => $tb['ma'], 'hang' => $tb['hang'], 'ten' => $p->get_name(), 'anh' => null), false);
                 }
                 if ($tb['he_thong'] !== $nhom) {

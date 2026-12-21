@@ -15,15 +15,20 @@ class ML_Xlsx
     private $zip;
     private $strings = array();
     private $sheets  = array();   // tên sheet => đường dẫn xml trong zip
+    public $duong_dan;             // đường dẫn file .xlsx
 
-    public function __construct($file)
+    /** @param bool $chi_anh chỉ mở file để lấy ảnh (bỏ qua đọc chữ / danh sách sheet) — dùng khi nhập từng lô */
+    public function __construct($file, $chi_anh = false)
     {
+        $this->duong_dan = $file;
         $this->zip = new ZipArchive();
         if ($this->zip->open($file) !== true) {
             throw new RuntimeException('Không mở được file Excel: ' . $file);
         }
-        $this->load_strings();
-        $this->load_sheets();
+        if (!$chi_anh) {
+            $this->load_strings();
+            $this->load_sheets();
+        }
     }
 
     public function __destruct()

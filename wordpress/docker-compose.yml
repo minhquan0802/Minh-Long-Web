@@ -46,6 +46,8 @@ services:
       - ./themes/minhlong:/var/www/html/wp-content/themes/minhlong
       # Plugin nhập bảng giá
       - ./plugins/minhlong-bang-gia:/var/www/html/wp-content/plugins/minhlong-bang-gia
+      # Giới hạn PHP: tải file Excel lớn, bộ nhớ, thời gian chạy
+      - ./php/uploads.ini:/usr/local/etc/php/conf.d/minhlong.ini:ro
 
   # Công cụ dòng lệnh WP-CLI (cài plugin, nhập dữ liệu...)
   cli:
