@@ -11,3 +11,4 @@
 - WP-CLI: `MSYS_NO_PATHCONV=1 docker compose run --rm cli wp ...` (chạy trong `wordpress/`; Git Bash cần `MSYS_NO_PATHCONV=1`).
 - Nội dung mẫu: `wordpress/import/import.php` (chạy lại không tạo trùng).
 - Bản Next.js + Payload cũ: git tag `nextjs-payload`.
+- Kế hoạch nhập bảng giá nhà cung cấp hàng loạt (chưa code, còn chờ chốt): `docs/nhap-bang-gia.md`.
