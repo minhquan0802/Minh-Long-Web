@@ -1,4 +1,4 @@
-# WordPress chạy thử trên máy (giống hosting cPanel của Minh Long: PHP 7.4 + MySQL/MariaDB)
+# WordPress (PHP 8.4 + MariaDB) — môi trường soạn & thử trên máy, giống hosting AZDIGI (cPanel, PHP 8.4)
 # Bật:  docker compose up -d     (trong thư mục wordpress/)
 # Mở:   http://localhost:3000  — hoặc https://minhquan0802.id.vn qua Cloudflare Tunnel
 name: minhlong-wp
@@ -16,7 +16,7 @@ services:
       - dbdata:/var/lib/mysql
 
   wordpress:
-    image: wordpress:6.1-php7.4-apache
+    image: wordpress:php8.4-apache
     restart: unless-stopped
     depends_on: [db]
     ports:
@@ -39,6 +39,7 @@ services:
         define('WP_DEBUG_LOG', true);
         define('WP_DEBUG_DISPLAY', false);
         define('FS_METHOD', 'direct');
+        define('WP_MEMORY_LIMIT', '256M');
     volumes:
       - wpdata:/var/www/html
       # Theme đang viết — sửa trên máy là thấy ngay
@@ -46,7 +47,7 @@ services:
 
   # Công cụ dòng lệnh WP-CLI (cài plugin, nhập dữ liệu...)
   cli:
-    image: wordpress:cli-php7.4
+    image: wordpress:cli-php8.4
     depends_on: [db, wordpress]
     user: '33:33'
     environment:
@@ -55,6 +56,8 @@ services:
       WORDPRESS_DB_USER: wp
       WORDPRESS_DB_PASSWORD: wp_local_only
       WORDPRESS_TABLE_PREFIX: ml_
+      # WooCommerce + bản dịch cần hơn 128 MB khi chạy lệnh
+      WORDPRESS_CONFIG_EXTRA: define('WP_MEMORY_LIMIT', '256M');
     volumes:
       - wpdata:/var/www/html
       - ./themes/minhlong:/var/www/html/wp-content/themes/minhlong

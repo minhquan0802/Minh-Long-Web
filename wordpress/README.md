@@ -2,7 +2,7 @@
 
 Website giới thiệu dịch vụ IT + catalogue thiết bị. WooCommerce chạy ở **chế độ trưng bày**: có giá, không giỏ hàng, không thanh toán — khách gọi / chat Zalo để mua.
 
-Môi trường giống hosting thật của Minh Long: **PHP 7.4 + MariaDB**, WordPress mới nhất, WooCommerce, Contact Form 7, Flamingo.
+Môi trường trên máy giống hosting AZDIGI của Minh Long: **PHP 8.4 + MariaDB**, WordPress mới nhất, WooCommerce, Contact Form 7, Flamingo. Làm xong trên máy rồi mới chuyển lên hosting (xem cuối trang).
 
 ## Chạy trên máy
 
@@ -21,7 +21,7 @@ docker compose stop         # tắt (dữ liệu vẫn giữ)
 
 ```
 wordpress/
-├── docker-compose.yml        WordPress (PHP 7.4) + MariaDB + WP-CLI
+├── docker-compose.yml        WordPress (PHP 8.4) + MariaDB + WP-CLI
 ├── themes/minhlong/          Theme riêng của Minh Long
 │   ├── style.css             Toàn bộ giao diện (màu theo logo)
 │   ├── functions.php         Nạp các file trong inc/
@@ -38,8 +38,9 @@ Chạy lại nhập nội dung (không tạo trùng):
 MSYS_NO_PATHCONV=1 docker compose run --rm cli wp eval-file /import/import.php
 ```
 
-## Khi chuyển lên hosting cPanel
+## Khi chuyển lên hosting cPanel (AZDIGI, tên miền minhlongtek.com)
 
+0. cPanel → Select PHP Version: chọn 8.4, bật các extension `intl`, `gd`/`imagick`, `zip`, `mbstring`.
 1. Cài theme: nén thư mục `themes/minhlong` thành zip → Giao diện → Giao diện → Tải lên.
 2. Chuyển nội dung: dùng plugin Duplicator / All-in-One WP Migration (bản miễn phí).
 3. Form liên hệ: Liên hệ → Contact Forms → "Yêu cầu tư vấn" → tab Cài đặt bổ sung → **xoá dòng `skip_mail: on`** để form gửi email thật.
