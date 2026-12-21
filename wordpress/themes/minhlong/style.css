@@ -3,9 +3,10 @@ Theme Name: Minh Long
 Theme URI: https://minhlongtek.com
 Author: Minh Long
 Description: Theme giới thiệu dịch vụ IT và catalogue thiết bị cho Minh Long. WooCommerce chế độ trưng bày (không giỏ hàng, không thanh toán).
-Version: 1.0.0
-Requires at least: 6.4
-Requires PHP: 7.4
+Version: 1.1.0
+Requires at least: 7.2
+Tested up to: 7.2
+Requires PHP: 8.3
 Text Domain: minhlong
 */
 

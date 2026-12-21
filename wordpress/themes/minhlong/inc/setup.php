@@ -8,7 +8,6 @@ if (!defined('ABSPATH')) {
 }
 
 add_action('after_setup_theme', function () {
-    load_theme_textdomain('minhlong', ML_DIR . '/languages');
     add_theme_support('title-tag');
     add_theme_support('post-thumbnails');
     add_theme_support('custom-logo', array('height' => 120, 'width' => 570, 'flex-width' => true, 'flex-height' => true));

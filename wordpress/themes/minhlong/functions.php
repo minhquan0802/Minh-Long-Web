@@ -1,14 +1,13 @@
 <?php
 /**
  * Theme Minh Long — website giới thiệu & catalogue (không bán hàng online).
- * Tương thích PHP 7.4 (hosting cPanel của Minh Long).
+ * Cần PHP 8.3+ (máy và hosting AZDIGI chạy PHP 8.4). Phiên bản theme: dòng Version trong style.css.
  */
 
 if (!defined('ABSPATH')) {
     exit;
 }
 
-define('ML_VERSION', '1.0.0');
 define('ML_DIR', get_template_directory());
 define('ML_URI', get_template_directory_uri());
 
