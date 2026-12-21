@@ -14,6 +14,7 @@ define('ML_URI', get_template_directory_uri());
 
 require ML_DIR . '/inc/helpers.php';
 require ML_DIR . '/inc/setup.php';
+require ML_DIR . '/inc/media.php';
 require ML_DIR . '/inc/customizer.php';
 require ML_DIR . '/inc/services.php';
 

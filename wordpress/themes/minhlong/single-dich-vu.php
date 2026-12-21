@@ -15,7 +15,7 @@ while (have_posts()) : the_post();
 </div>
 <div class="ml-container ml-page ml-article-layout">
   <article class="ml-article">
-    <?php if (has_post_thumbnail()) : ?><figure class="ml-article-cover"><?php the_post_thumbnail('large'); ?></figure><?php endif; ?>
+    <?php if (has_post_thumbnail()) : ?><figure class="ml-article-cover"><?php the_post_thumbnail('full'); ?></figure><?php endif; ?>
     <div class="ml-content"><?php the_content(); ?></div>
   </article>
   <aside class="ml-article-side">

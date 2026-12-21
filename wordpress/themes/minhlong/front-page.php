@@ -13,7 +13,7 @@ $hotline  = ml_opt('ml_hotline');
 <section class="ml-hero" aria-roledescription="carousel" aria-label="Giới thiệu">
   <div class="ml-hero-track">
     <?php foreach ($home['slides'] as $i => $s) :
-        $img = $s['image'] ? wp_get_attachment_image_url($s['image'], 'ml-hero') : ''; ?>
+        $img = $s['image'] ? wp_get_attachment_image_url($s['image'], 'full') : ''; ?>
       <div class="ml-hero-slide<?php echo $i === 0 ? ' is-active' : ''; ?>" role="group" aria-roledescription="slide" aria-label="<?php echo esc_attr(($i + 1) . ' / ' . count($home['slides'])); ?>">
         <?php if ($img) : ?><img class="ml-hero-img" src="<?php echo esc_url($img); ?>" alt="" <?php echo $i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'; ?>><?php endif; ?>
         <div class="ml-container ml-hero-content">
@@ -55,7 +55,7 @@ $about_img = (int) get_theme_mod('ml_about_image', 0); ?>
 <section class="ml-section ml-about">
   <div class="ml-container ml-about-grid">
     <div class="ml-about-media">
-      <?php if ($about_img) { echo wp_get_attachment_image($about_img, 'large', false, array('loading' => 'lazy')); } ?>
+      <?php if ($about_img) { echo wp_get_attachment_image($about_img, 'full', false, array('loading' => 'lazy')); } ?>
     </div>
     <div class="ml-about-text">
       <h2 class="ml-section-title"><?php echo esc_html(get_theme_mod('ml_about_title', 'Về Minh Long')); ?></h2>

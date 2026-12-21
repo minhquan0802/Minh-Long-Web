@@ -6,6 +6,7 @@
 - Web hoàn thiện sẽ chuyển lên hosting cPanel AZDIGI (gói Pro Platinum 1, LiteSpeed, PHP 8.4, 6 GB), tên miền chính `minhlongtek.com`. Mọi code phải chạy được trên PHP 8.4.
 - Trang WooCommerce dùng đường dẫn tiếng Việt: `/san-pham/`, `/danh-muc-san-pham/…`, `/gio-hang/`, `/thanh-toan/`.
 - Theme riêng: `wordpress/themes/minhlong/`. WooCommerce chạy chế độ trưng bày (`inc/woocommerce.php`), dịch vụ là post type `dich-vu` (`inc/services.php`), thông tin liên hệ/trang chủ chỉnh trong Tuỳ biến (`inc/customizer.php`).
+- Ảnh tải lên (`inc/media.php`): tự thu về ≤1920px + WebP, chỉ tạo 5 cỡ (thumbnail, medium, ml-card, woocommerce_thumbnail, woocommerce_single). Cần cỡ mới → thêm vào đó rồi `wp media regenerate --yes`.
 - Ngôn ngữ giao diện và admin: tiếng Việt. Màu theo logo Minh Long (`--ml-blue #1a6fb5`, `--ml-navy #0b2e59`), font Roboto.
 - WP-CLI: `MSYS_NO_PATHCONV=1 docker compose run --rm cli wp ...` (chạy trong `wordpress/`; Git Bash cần `MSYS_NO_PATHCONV=1`).
 - Nội dung mẫu: `wordpress/import/import.php` (chạy lại không tạo trùng).

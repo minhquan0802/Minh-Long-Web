@@ -29,7 +29,6 @@ add_action('after_setup_theme', function () {
     ));
 
     add_image_size('ml-card', 480, 320, true);
-    add_image_size('ml-hero', 1920, 640, true);
 });
 
 add_action('wp_enqueue_scripts', function () {
