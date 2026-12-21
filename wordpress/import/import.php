@@ -457,7 +457,7 @@ ml_log('== Trang chủ');
 set_theme_mod('ml_slide1_image', ml_import_image('dich-vu-15.webp', 'Phòng máy chủ doanh nghiệp'));
 set_theme_mod('ml_slide2_image', ml_import_image('dich-vu-13.webp', 'Thi công tủ mạng'));
 set_theme_mod('ml_slide3_image', ml_import_image('dich-vu-12.webp', 'Lắp đặt camera'));
-set_theme_mod('ml_about_image', ml_import_image('dich-vu-10.webp', 'Kỹ thuật viên Minh Long'));
+set_theme_mod('ml_about_image', ml_import_image('doi-ngu-minh-long-test-lab.jpg', 'Đội ngũ Minh Long tại phòng test lab'));
 set_theme_mod('ml_home_cats', 'camera-quan-sat, thiet-bi-mang, man-hinh, may-tinh-laptop');
 
 flush_rewrite_rules();

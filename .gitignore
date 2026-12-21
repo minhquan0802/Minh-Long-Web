@@ -1,10 +1,14 @@
 # Mật khẩu admin WordPress trên máy
 .wp-admin-pass.local
 
-# Dữ liệu mẫu để nhập (ảnh + nội dung), chỉ giữ trên máy
-/wordpress/import/img/
-/wordpress/import/seed.json
-/wordpress/import/images.json
+# Bản sao lưu database + ảnh uploads (có dữ liệu tài khoản, không đưa lên git)
+/backups/
+
+# Bảng giá nhà cung cấp (giá đại lý, không đưa lên GitHub)
+/excel/
+
+# File khoá tạm của Excel / Word khi đang mở
+~$*
 
 # Linh tinh
 .DS_Store
