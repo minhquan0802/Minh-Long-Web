@@ -35,7 +35,7 @@ $pct     = ml_discount_percent($product);
     <div class="ml-product-price"><?php echo wp_kses_post($product->get_price_html() ?: '<span class="ml-price-contact">Liên hệ</span>'); ?></div>
     <div class="ml-product-actions">
       <a class="ml-mini-btn" href="<?php echo esc_url($link); ?>">Xem chi tiết</a>
-      <a class="ml-mini-btn ml-mini-zalo" href="<?php echo esc_url(ml_zalo_link()); ?>" target="_blank" rel="noopener" aria-label="<?php echo esc_attr('Hỏi giá ' . $product->get_name() . ' qua Zalo'); ?>">Zalo</a>
+      <a class="ml-mini-btn ml-mini-zalo" href="<?php echo esc_url(ml_zalo_link()); ?>" target="_blank" rel="noopener" data-ml-zalo-msg="<?php echo esc_attr(ml_zalo_product_msg($product)); ?>" aria-label="<?php echo esc_attr('Hỏi giá ' . $product->get_name() . ' qua Zalo'); ?>">Zalo</a>
     </div>
   </div>
 </li>

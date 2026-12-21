@@ -13,6 +13,45 @@
     });
   }
 
+  // Đầu trang ghim (xem .ml-sticky trong style.css)
+  var sticky = document.querySelector('.ml-sticky');
+  var header = document.querySelector('.ml-header');
+  if (sticky && header) {
+    var wide = window.matchMedia('(min-width: 1200px)');
+    var onScroll = function () {
+      if (wide.matches) {
+        // Máy tính: khối logo đã trôi khỏi màn hình → hiện ô tìm kiếm trong thanh menu
+        var bar = document.getElementById('wpadminbar');
+        var offset = bar && getComputedStyle(bar).position === 'fixed' ? bar.offsetHeight : 0;
+        sticky.classList.toggle('is-stuck', header.getBoundingClientRect().bottom <= offset);
+        return;
+      }
+      // Màn hình nhỏ: cả khối ghim và co lại. Ngưỡng bật/tắt khác nhau để
+      // không nháy qua lại khi đầu trang co lại làm trang dịch lên
+      var y = window.scrollY;
+      if (y > 160) sticky.classList.add('is-stuck');
+      else if (y < 40) sticky.classList.remove('is-stuck');
+    };
+    if (wide.addEventListener) wide.addEventListener('change', onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  // Menu con trên điện thoại: thêm nút mũi tên để mở / đóng (CSS chỉ hiện nút ở màn hình nhỏ)
+  document.querySelectorAll('.ml-menu .menu-item-has-children, .ml-cat-dropdown > li.has-children').forEach(function (li) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ml-sub-toggle';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', 'Mở menu con: ' + li.querySelector('a').textContent.trim());
+    btn.innerHTML = '<svg class="ml-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    btn.addEventListener('click', function () {
+      var open = li.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    li.insertBefore(btn, li.querySelector('a').nextSibling);
+  });
+
   // Nút "Danh mục sản phẩm" (bấm để mở trên điện thoại / bàn phím)
   var catBtn = document.querySelector('.ml-cat-toggle');
   if (catBtn) {
@@ -53,6 +92,47 @@
     hero.addEventListener('mouseleave', start);
     start();
   }
+
+  // Nút Zalo ở sản phẩm: Zalo không cho điền sẵn tin nhắn qua link,
+  // nên copy sẵn thông tin sản phẩm rồi mở Zalo để khách dán vào khung chat
+  var toastTimer = null;
+  var toast = function (text) {
+    var el = document.querySelector('.ml-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'ml-toast';
+      el.setAttribute('role', 'status');
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('is-visible'); }, 6000);
+  };
+  var copyText = function (text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    // Trình duyệt cũ / không phải https
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok ? Promise.resolve() : Promise.reject();
+  };
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[data-ml-zalo-msg]') : null;
+    if (!btn) return;
+    copyText(btn.getAttribute('data-ml-zalo-msg')).then(function () {
+      toast('Đã copy thông tin sản phẩm. Dán vào khung chat Zalo (giữ ô nhập → Dán, hoặc Ctrl+V) rồi gửi.');
+    }, function () {});
+  });
 
   // Nút lên đầu trang
   var top = document.querySelector('.ml-to-top');

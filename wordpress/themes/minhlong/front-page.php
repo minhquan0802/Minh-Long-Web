@@ -50,6 +50,28 @@ $commit_icons = array('headset', 'truck', 'shield', 'tag'); ?>
   </div>
 </section>
 
+<?php /* ---------- Giới thiệu + số liệu ---------- */
+$about_img = (int) get_theme_mod('ml_about_image', 0); ?>
+<section class="ml-section ml-about">
+  <div class="ml-container ml-about-grid">
+    <div class="ml-about-media">
+      <?php if ($about_img) { echo wp_get_attachment_image($about_img, 'large', false, array('loading' => 'lazy')); } ?>
+    </div>
+    <div class="ml-about-text">
+      <h2 class="ml-section-title"><?php echo esc_html(get_theme_mod('ml_about_title', 'Về Minh Long')); ?></h2>
+      <?php echo wpautop(wp_kses_post(get_theme_mod('ml_about_text', ml_about_default()))); ?>
+      <dl class="ml-stats">
+        <?php foreach ($home['stats'] as $st) : if (!$st[0]) { continue; } ?>
+          <div><dt><?php echo esc_html($st[0]); ?></dt><dd><?php echo esc_html($st[1]); ?></dd></div>
+        <?php endforeach; ?>
+      </dl>
+      <a class="ml-btn ml-btn-primary" href="<?php echo esc_url(home_url('/gioi-thieu/')); ?>">Tìm hiểu thêm</a>
+    </div>
+  </div>
+</section>
+
+<br>
+
 <?php /* ---------- Dịch vụ ---------- */ ?>
 <?php if ($services) : ?>
 <section class="ml-section">
@@ -79,25 +101,7 @@ $commit_icons = array('headset', 'truck', 'shield', 'tag'); ?>
 </section>
 <?php endif; ?>
 
-<?php /* ---------- Giới thiệu + số liệu ---------- */
-$about_img = (int) get_theme_mod('ml_about_image', 0); ?>
-<section class="ml-section ml-about">
-  <div class="ml-container ml-about-grid">
-    <div class="ml-about-media">
-      <?php if ($about_img) { echo wp_get_attachment_image($about_img, 'large', false, array('loading' => 'lazy')); } ?>
-    </div>
-    <div class="ml-about-text">
-      <h2 class="ml-section-title"><?php echo esc_html(get_theme_mod('ml_about_title', 'Về Minh Long')); ?></h2>
-      <?php echo wpautop(wp_kses_post(get_theme_mod('ml_about_text', ml_about_default()))); ?>
-      <dl class="ml-stats">
-        <?php foreach ($home['stats'] as $st) : if (!$st[0]) { continue; } ?>
-          <div><dt><?php echo esc_html($st[0]); ?></dt><dd><?php echo esc_html($st[1]); ?></dd></div>
-        <?php endforeach; ?>
-      </dl>
-      <a class="ml-btn ml-btn-primary" href="<?php echo esc_url(home_url('/gioi-thieu/')); ?>">Tìm hiểu thêm</a>
-    </div>
-  </div>
-</section>
+
 
 <?php /* ---------- Sản phẩm theo danh mục ---------- */
 if (class_exists('WooCommerce')) :

@@ -66,14 +66,96 @@ add_action('woocommerce_single_product_summary', function () {
     $hotline = ml_opt('ml_hotline');
     echo '<div class="ml-buy-box">';
     echo '<a class="ml-btn ml-btn-red ml-btn-lg" href="' . esc_attr(ml_tel($hotline)) . '">' . ml_icon('phone', 20) . '<span><strong>Gọi đặt hàng ' . esc_html($hotline) . '</strong><small>Tư vấn miễn phí, báo giá theo số lượng</small></span></a>';
-    echo '<a class="ml-btn ml-btn-zalo ml-btn-lg" href="' . esc_url(ml_zalo_link()) . '" target="_blank" rel="noopener">' . ml_icon('message', 20) . '<span><strong>Chat Zalo</strong><small>Gửi tên sản phẩm để nhận giá tốt</small></span></a>';
+    echo '<a class="ml-btn ml-btn-zalo ml-btn-lg" href="' . esc_url(ml_zalo_link()) . '" target="_blank" rel="noopener" data-ml-zalo-msg="' . esc_attr(ml_zalo_product_msg()) . '">' . ml_icon('message', 20) . '<span><strong>Chat Zalo</strong><small>Tự copy thông tin sản phẩm, dán vào Zalo để gửi</small></span></a>';
     echo '</div>';
+    // Nút mua trên sàn: gọn, cùng một hàng
+    $links = ml_market_links();
+    if ($links) {
+        $markets = ml_marketplaces();
+        echo '<div class="ml-market-row">';
+        foreach ($links as $key => $url) {
+            $m = $markets[$key];
+            echo '<a class="ml-btn ml-btn-market ml-btn-' . esc_attr($m['class']) . '" href="' . esc_url($url) . '" target="_blank" rel="nofollow sponsored noopener">' . ml_brand_icon($m['class'], 20) . '<span><span class="ml-market-prefix">Mua trên </span>' . esc_html($m['name']) . '</span></a>';
+        }
+        echo '</div>';
+    }
     echo '<ul class="ml-policy">';
     echo '<li>' . ml_icon('shield', 18) . 'Hàng chính hãng, đủ hoá đơn VAT</li>';
     echo '<li>' . ml_icon('truck', 18) . 'Giao hàng, lắp đặt tận nơi</li>';
     echo '<li>' . ml_icon('wrench', 18) . 'Bảo hành, hỗ trợ kỹ thuật sau bán</li>';
     echo '</ul>';
 }, 30);
+
+/**
+ * Tin nhắn hỏi giá gửi qua Zalo. Zalo không cho điền sẵn tin nhắn qua link,
+ * nên bấm nút Zalo sẽ copy sẵn nội dung này để khách dán vào khung chat (main.js).
+ */
+function ml_zalo_product_msg($product = null)
+{
+    $product = $product ? $product : $GLOBALS['product'];
+    if (!$product) {
+        return '';
+    }
+    $lines = array('Chào Minh Long, tôi muốn hỏi giá sản phẩm:', $product->get_name());
+    if ($product->get_sku()) {
+        $lines[] = 'Mã: ' . $product->get_sku();
+    }
+    if ((float) $product->get_price() > 0) {
+        $lines[] = 'Giá trên web: ' . ml_vnd($product->get_price());
+    }
+    $lines[] = get_permalink($product->get_id());
+    return implode("\n", $lines);
+}
+
+/* ---------- Link mua trên sàn (affiliate): Shopee, TikTok Shop ---------- */
+
+/** Các sàn có ô nhập link: khoá meta => tên sàn, gợi ý link, class nút (cũng là tên logo trong ml_brand_icon). */
+function ml_marketplaces()
+{
+    return array(
+        '_ml_shopee_url' => array('name' => 'Shopee', 'placeholder' => 'https://s.shopee.vn/...', 'class' => 'shopee'),
+        '_ml_tiktok_url' => array('name' => 'TikTok Shop', 'placeholder' => 'https://vt.tiktok.com/...', 'class' => 'tiktok'),
+    );
+}
+
+/** Các sàn đã nhập link cho sản phẩm: khoá meta => link. */
+function ml_market_links($product = null)
+{
+    $product = $product ? $product : $GLOBALS['product'];
+    $links = array();
+    if ($product) {
+        foreach (ml_marketplaces() as $key => $m) {
+            $url = (string) $product->get_meta($key);
+            if ($url) {
+                $links[$key] = $url;
+            }
+        }
+    }
+    return $links;
+}
+
+// Ô nhập link trong tab "Chung" khi sửa sản phẩm
+add_action('woocommerce_product_options_general_product_data', function () {
+    echo '<div class="options_group">';
+    foreach (ml_marketplaces() as $key => $m) {
+        woocommerce_wp_text_input(array(
+            'id'          => $key,
+            'label'       => 'Link ' . $m['name'] . ' (affiliate)',
+            'placeholder' => $m['placeholder'],
+            'desc_tip'    => true,
+            'description' => 'Dán link affiliate ' . $m['name'] . ' của sản phẩm. Có link thì hiện nút "Mua trên ' . $m['name'] . '", để trống thì ẩn.',
+            'type'        => 'url',
+        ));
+    }
+    echo '</div>';
+});
+
+add_action('woocommerce_admin_process_product_object', function ($product) {
+    foreach (ml_marketplaces() as $key => $m) {
+        $url = isset($_POST[$key]) ? esc_url_raw(trim(wp_unslash($_POST[$key]))) : '';
+        $product->update_meta_data($key, $url);
+    }
+});
 
 // Bỏ "Danh mục: / Từ khoá:" lặt vặt dưới khối giá, chỉ giữ mã SKU
 remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_meta', 40);

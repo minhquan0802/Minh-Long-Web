@@ -430,16 +430,17 @@ function ml_menu_item($menu, $title, $args, $parent = 0)
     return wp_update_nav_menu_item($menu, 0, array_merge(array('menu-item-title' => $title, 'menu-item-status' => 'publish', 'menu-item-parent-id' => $parent), $args));
 }
 $m = ml_menu('Menu chính', 'primary');
-ml_menu_item($m, 'Trang chủ', array('menu-item-type' => 'custom', 'menu-item-url' => home_url('/')));
-ml_menu_item($m, 'Giới thiệu', array('menu-item-type' => 'post_type', 'menu-item-object' => 'page', 'menu-item-object-id' => $page_ids['gioi-thieu']));
+// Trỏ vào trang (không dùng link cố định) để đúng với mọi tên miền: localhost, tunnel, hosting thật
+ml_menu_item($m, 'Trang chủ', array('menu-item-type' => 'post_type', 'menu-item-object' => 'page', 'menu-item-object-id' => $page_ids['trang-chu']));
+ml_menu_item($m, 'Sản phẩm', array('menu-item-type' => 'post_type', 'menu-item-object' => 'page', 'menu-item-object-id' => wc_get_page_id('shop')));
 $svc = ml_menu_item($m, 'Dịch vụ IT', array('menu-item-type' => 'post_type_archive', 'menu-item-object' => 'dich-vu'));
 foreach (ml_get_services(10) as $s) {
     ml_menu_item($m, get_the_title($s), array('menu-item-type' => 'post_type', 'menu-item-object' => 'dich-vu', 'menu-item-object-id' => $s->ID), $svc);
 }
-ml_menu_item($m, 'Sản phẩm', array('menu-item-type' => 'post_type', 'menu-item-object' => 'page', 'menu-item-object-id' => wc_get_page_id('shop')));
 ml_menu_item($m, 'Bảng giá', array('menu-item-type' => 'post_type', 'menu-item-object' => 'page', 'menu-item-object-id' => $page_ids['bang-gia-dich-vu']));
 ml_menu_item($m, 'Tin tức', array('menu-item-type' => 'post_type', 'menu-item-object' => 'page', 'menu-item-object-id' => $page_ids['tin-tuc-page']));
-ml_menu_item($m, 'Tuyển dụng', array('menu-item-type' => 'taxonomy', 'menu-item-object' => 'category', 'menu-item-object-id' => $post_cats['tuyen-dung']));
+ml_menu_item($m, 'Giới thiệu', array('menu-item-type' => 'post_type', 'menu-item-object' => 'page', 'menu-item-object-id' => $page_ids['gioi-thieu']));
+// Tuyển dụng: tạm bỏ khỏi menu (chuyên mục bài viết vẫn còn)
 ml_menu_item($m, 'Liên hệ', array('menu-item-type' => 'post_type', 'menu-item-object' => 'page', 'menu-item-object-id' => $page_ids['lien-he']));
 
 $f = ml_menu('Chân trang', 'footer');

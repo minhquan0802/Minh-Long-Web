@@ -65,6 +65,53 @@ add_filter('excerpt_more', function () {
     return '…';
 });
 
+/**
+ * Link tiếp thị liên kết (affiliate) trong nội dung: tự thêm rel="sponsored nofollow"
+ * theo chuẩn Google, để người soạn bài dán link Shopee / TikTok Shop không cần nhớ.
+ */
+function ml_affiliate_domains()
+{
+    return array('shopee.vn', 'shopee.com', 'shp.ee', 'shope.ee', 'tiktok.com', 'tiktokshop.com');
+}
+
+function ml_is_affiliate_url($url)
+{
+    $host = strtolower((string) wp_parse_url($url, PHP_URL_HOST));
+    if (!$host) {
+        return false;
+    }
+    foreach (ml_affiliate_domains() as $domain) {
+        if ($host === $domain || substr($host, -strlen('.' . $domain)) === '.' . $domain) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function ml_mark_affiliate_links($html)
+{
+    if (!is_string($html) || stripos($html, '<a') === false) {
+        return $html;
+    }
+    $tags = new WP_HTML_Tag_Processor($html);
+    while ($tags->next_tag('a')) {
+        $href = $tags->get_attribute('href');
+        if (!is_string($href) || !ml_is_affiliate_url($href)) {
+            continue;
+        }
+        // Giữ các giá trị rel sẵn có (vd. noopener), chỉ thêm cái còn thiếu
+        $rel = preg_split('/\s+/', strtolower(trim((string) $tags->get_attribute('rel'))), -1, PREG_SPLIT_NO_EMPTY);
+        $rel = array_unique(array_merge($rel, array('sponsored', 'nofollow')));
+        $tags->set_attribute('rel', implode(' ', $rel));
+    }
+    return $tags->get_updated_html();
+}
+add_filter('the_content', 'ml_mark_affiliate_links', 20);
+add_filter('woocommerce_short_description', 'ml_mark_affiliate_links', 20);
+add_filter('widget_text_content', 'ml_mark_affiliate_links', 20);
+add_filter('widget_block_content', 'ml_mark_affiliate_links', 20);
+add_filter('term_description', 'ml_mark_affiliate_links', 20);
+
 /** Logo: dùng logo trong Tuỳ biến nếu có, không thì logo đi kèm theme. */
 function ml_logo($white = false)
 {

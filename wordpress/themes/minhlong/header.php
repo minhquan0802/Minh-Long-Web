@@ -31,6 +31,9 @@ $hotline = ml_opt('ml_hotline');
   </div>
 </div>
 
+<?php /* Đầu trang ghim khi kéo xuống. Máy tính: chỉ thanh menu ghim, ô tìm kiếm chui vào thanh menu.
+         Điện thoại: logo + tìm kiếm ghim. Xem .ml-sticky trong style.css */ ?>
+<div class="ml-sticky">
 <header class="ml-header">
   <div class="ml-container ml-header-inner">
     <button class="ml-menu-toggle" type="button" aria-controls="ml-nav" aria-expanded="false" aria-label="Mở menu">
@@ -57,7 +60,7 @@ $hotline = ml_opt('ml_hotline');
     <?php if (class_exists('WooCommerce')) :
         $roots = ml_root_product_cats(); ?>
       <div class="ml-cat-menu">
-        <button type="button" class="ml-cat-toggle" aria-expanded="false"><?php echo ml_icon('menu', 18); ?>Danh mục sản phẩm</button>
+        <button type="button" class="ml-cat-toggle" aria-expanded="false"><?php echo ml_icon('menu', 18); ?><span>Danh mục<span class="ml-cat-more"> sản phẩm</span></span></button>
         <ul class="ml-cat-dropdown">
           <?php foreach ($roots as $cat) :
               $children = get_terms(array('taxonomy' => 'product_cat', 'hide_empty' => true, 'parent' => $cat->term_id, 'orderby' => 'menu_order')); ?>
@@ -75,6 +78,13 @@ $hotline = ml_opt('ml_hotline');
         </ul>
       </div>
     <?php endif; ?>
+    <?php /* Ô tìm kiếm gọn: chỉ hiện trên máy tính khi đầu trang đã trôi khỏi màn hình */ ?>
+    <form class="ml-nav-search" role="search" method="get" action="<?php echo esc_url(home_url('/')); ?>">
+      <label class="screen-reader-text" for="ml-s2">Tìm sản phẩm</label>
+      <input id="ml-s2" type="search" name="s" value="<?php echo esc_attr(get_search_query()); ?>" placeholder="Tìm sản phẩm…">
+      <?php if (class_exists('WooCommerce')) : ?><input type="hidden" name="post_type" value="product"><?php endif; ?>
+      <button type="submit" aria-label="Tìm"><?php echo ml_icon('search', 18); ?></button>
+    </form>
     <?php
     wp_nav_menu(array(
         'theme_location' => 'primary',
@@ -86,5 +96,6 @@ $hotline = ml_opt('ml_hotline');
     ?>
   </div>
 </nav>
+</div>
 
 <main id="main" class="ml-main">
