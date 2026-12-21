@@ -1,0 +1,2 @@
+# Script bash phải giữ xuống dòng kiểu Linux (LF), kể cả khi tải về Windows
+*.sh text eol=lf
