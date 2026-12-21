@@ -29,6 +29,9 @@ done
 
 echo "== Nạp database"
 wp db import - < "$B/database.sql"
+# Máy cũ có thể còn mã nguồn WordPress cũ trong ổ dữ liệu Docker → nâng lên bản mới nhất
+# (plugin mới như WooCommerce 11 không chạy trên WordPress cũ)
+wp core update < /dev/null
 wp core update-db
 
 echo "== Cài plugin đúng phiên bản"
