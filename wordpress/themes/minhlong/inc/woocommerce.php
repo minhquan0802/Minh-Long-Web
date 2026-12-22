@@ -161,6 +161,16 @@ add_action('woocommerce_product_options_general_product_data', function () {
         ));
     }
     echo '</div>';
+    // Nhãn trên thẻ sản phẩm. Lần nhập bảng giá sau lấy lại theo cột tình trạng của Excel (bảng giá quyết định).
+    echo '<div class="options_group">';
+    woocommerce_wp_select(array(
+        'id'          => '_ml_nhan',
+        'label'       => 'Nhãn',
+        'options'     => array('' => 'Không nhãn', 'sap-ve' => 'Sắp về', 'ngung' => 'Ngừng kinh doanh'),
+        'desc_tip'    => true,
+        'description' => 'Nhãn hiện trên ảnh sản phẩm. Sản phẩm có trong bảng giá: lần nhập sau sẽ cập nhật lại theo cột tình trạng trong file Excel.',
+    ));
+    echo '</div>';
 });
 
 add_action('woocommerce_admin_process_product_object', function ($product) {
@@ -168,7 +178,36 @@ add_action('woocommerce_admin_process_product_object', function ($product) {
         $url = isset($_POST[$key]) ? esc_url_raw(trim(wp_unslash($_POST[$key]))) : '';
         $product->update_meta_data($key, $url);
     }
+    if (isset($_POST['_ml_nhan'])) {
+        $nhan = sanitize_key(wp_unslash($_POST['_ml_nhan']));
+        $product->update_meta_data('_ml_nhan', in_array($nhan, array('sap-ve', 'ngung'), true) ? $nhan : '');
+    }
 });
+
+/* Trang sửa sản phẩm: chỉ dùng "Sản phẩm đơn giản" → ẩn các loại khác, ô "ảo / tải xuống",
+   tab Vận chuyển và các ô kho hàng (tab Kiểm kê kho hàng chỉ còn mã SKU nên đổi tên). */
+add_filter('product_type_selector', function ($loai) {
+    return array_intersect_key($loai, array('simple' => 1));
+});
+add_filter('product_type_options', function ($o) {
+    unset($o['virtual'], $o['downloadable']);
+    return $o;
+});
+add_filter('woocommerce_product_data_tabs', function ($tabs) {
+    unset($tabs['shipping']);
+    if (isset($tabs['inventory'])) {
+        $tabs['inventory']['label'] = 'Mã sản phẩm (SKU)';
+    }
+    return $tabs;
+}, 20);
+add_action('admin_head-post.php', 'ml_an_o_kho');
+add_action('admin_head-post-new.php', 'ml_an_o_kho');
+function ml_an_o_kho()
+{
+    if (get_current_screen() && get_current_screen()->id === 'product') {
+        echo '<style>#inventory_product_data .options_group:not(:first-child), ._manage_stock_field, .stock_status_field, ._sold_individually_field, .stock_fields, ._low_stock_amount_field { display: none !important; }</style>';
+    }
+}
 
 // Bỏ "Danh mục: / Từ khoá:" lặt vặt dưới khối giá, chỉ giữ mã SKU
 remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_meta', 40);
@@ -525,4 +564,106 @@ add_action('template_redirect', function () {
         wp_safe_redirect(add_query_arg(array('s' => rawurlencode($s), 'post_type' => 'product'), home_url('/')), 302);
         exit;
     }
+});
+
+/* Admin: không dùng "Thẻ sản phẩm" (product_tag) → ẩn cột, menu và khung chọn thẻ cho gọn. */
+add_filter('manage_edit-product_columns', function ($c) {
+    unset($c['product_tag']);
+    return $c;
+}, 20);
+add_action('admin_menu', function () {
+    remove_submenu_page('edit.php?post_type=product', 'edit-tags.php?taxonomy=product_tag&amp;post_type=product');
+    remove_submenu_page('edit.php?post_type=product', 'edit-tags.php?taxonomy=product_tag&post_type=product');
+}, 99);
+add_action('add_meta_boxes_product', function () {
+    remove_meta_box('tagsdiv-product_tag', 'product', 'side');
+}, 99);
+
+/* Admin → Tất cả sản phẩm: bỏ ô lọc vô nghĩa với web trưng bày (mọi sản phẩm đều là "đơn giản", không quản lý kho);
+   Việt hoá 2 chữ WooCommerce / WordPress chưa có bản dịch. */
+add_filter('woocommerce_products_admin_list_table_filters', function ($f) {
+    unset($f['product_type'], $f['stock_status']);
+    return $f;
+});
+add_filter('gettext', function ($dich, $goc, $mien) {
+    if ($mien === 'woocommerce' && $goc === 'Filter by visibility') {
+        return 'Lọc theo hiển thị';
+    }
+    return $dich;
+}, 10, 3);
+add_filter('gettext_with_context', function ($dich, $goc, $ngu_canh, $mien) {   // nút "Filter" cạnh các ô lọc
+    if ($mien === 'default' && $goc === 'Filter' && $ngu_canh === 'verb' && is_admin() && ($_GET['post_type'] ?? '') === 'product') {
+        return 'Lọc';
+    }
+    return $dich;
+}, 10, 4);
+
+/* Admin → Tất cả sản phẩm: cột "Nhãn" (Sắp về / Ngừng kinh doanh), đặt sau cột Giá. */
+add_filter('manage_edit-product_columns', function ($c) {
+    $moi = array();
+    foreach ($c as $k => $v) {
+        $moi[$k] = $v;
+        if ($k === 'price') {
+            $moi['ml_nhan'] = 'Nhãn';
+        }
+    }
+    return isset($moi['ml_nhan']) ? $moi : $c + array('ml_nhan' => 'Nhãn');
+}, 30);
+add_action('manage_product_posts_custom_column', function ($cot, $id) {
+    if ($cot !== 'ml_nhan') {
+        return;
+    }
+    $nhan = array('sap-ve' => array('Sắp về', '#1a6fb5'), 'ngung' => array('Ngừng kinh doanh', '#6b7785'));
+    $v    = (string) get_post_meta($id, '_ml_nhan', true);
+    echo isset($nhan[$v])
+        ? '<span style="display:inline-block;padding:2px 8px;border-radius:3px;color:#fff;font-size:12px;background:' . $nhan[$v][1] . '">' . $nhan[$v][0] . '</span>'
+        : '<span aria-hidden="true">–</span>';
+}, 10, 2);
+
+/* Danh sách sản phẩm: giãn cách hàng "Hành động hàng loạt" / các ô lọc / phân trang cho dễ nhìn. */
+add_action('admin_head-edit.php', function () {
+    if (($_GET['post_type'] ?? '') !== 'product') {
+        return;
+    }
+    echo '<style>
+.post-type-product .tablenav.top { height: auto; margin: 12px 0 14px; }
+.post-type-product .tablenav.top .actions { padding: 0; margin-bottom: 10px; }
+.post-type-product .tablenav.top .actions select,
+.post-type-product .tablenav.top .actions .button { margin-bottom: 8px; }
+.post-type-product .tablenav.top .tablenav-pages { margin: 2px 0 4px; }
+.post-type-product .tablenav.bottom { margin-top: 12px; }
+.ml-bo-loc { display: inline-block; margin: 0 0 8px 6px; line-height: 30px; }
+.wp-list-table .column-ml_nhan { width: 9%; }
+</style>';
+});
+
+/* Ô lọc luôn khớp bộ lọc đang áp dụng (kể cả khi bấm "Quay lại", trình duyệt hay giữ lựa chọn chưa áp dụng)
+   + link "Bỏ tất cả bộ lọc". */
+add_action('admin_footer-edit.php', function () {
+    if (($_GET['post_type'] ?? '') !== 'product') {
+        return;
+    }
+    $loc   = array('product_cat', 'catalog_visibility', 'product_brand', 'ml_loai', 'ml_nhan', 'ml_anh');
+    $dang  = array_filter(array_intersect_key($_GET, array_flip($loc)), 'strlen');
+    $bo    = admin_url('edit.php?post_type=product');
+    ?>
+<script>
+(function () {
+  function khop() {
+    var p = new URLSearchParams(location.search);
+    document.querySelectorAll('.tablenav.top select').forEach(function (s) {
+      if (s.name === 'action') return;
+      var v = p.get(s.name) || '';
+      if ([].some.call(s.options, function (o) { return o.value === v; })) s.value = v;
+    });
+  }
+  khop();
+  window.addEventListener('pageshow', khop);
+  <?php if ($dang) : ?>
+  var nut = document.getElementById('post-query-submit');
+  if (nut) nut.insertAdjacentHTML('afterend', '<a class="ml-bo-loc" href="<?php echo esc_url($bo); ?>">Bỏ tất cả bộ lọc</a>');
+  <?php endif; ?>
+})();
+</script>
+    <?php
 });

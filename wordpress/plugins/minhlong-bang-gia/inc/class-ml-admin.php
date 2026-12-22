@@ -44,7 +44,31 @@ class ML_Bang_Gia_Admin
             }
             echo '</select>';
         }, 21);
+        // Lọc theo ảnh: chưa có ảnh / ảnh tạm lấy từ Excel (chờ thay ảnh chính hãng)
+        add_action('restrict_manage_posts', function ($pt) {
+            if ($pt !== 'product') {
+                return;
+            }
+            $chon = sanitize_key($_GET['ml_anh'] ?? '');
+            echo '<select name="ml_anh"><option value="">Lọc theo ảnh</option>';
+            foreach (array('khong' => 'Chưa có ảnh', 'tam' => 'Ảnh tạm (từ Excel)') as $k => $v) {
+                echo '<option value="' . $k . '"' . selected($chon, $k, false) . '>' . $v . '</option>';
+            }
+            echo '</select>';
+        }, 22);
         add_action('pre_get_posts', function ($q) {
+            if (is_admin() && $q->is_main_query() && $q->get('post_type') === 'product' && !empty($_GET['ml_anh'])) {
+                $mq = (array) $q->get('meta_query');
+                if ($_GET['ml_anh'] === 'khong') {
+                    $mq[] = array('relation' => 'OR',
+                        array('key' => '_thumbnail_id', 'compare' => 'NOT EXISTS'),
+                        array('key' => '_thumbnail_id', 'value' => array('', '0'), 'compare' => 'IN'));
+                } else {
+                    $mq[] = array('key' => ML_Nhap_Gia::META_ANH_TAM, 'value' => '1');
+                    $mq[] = array('key' => '_thumbnail_id', 'value' => '0', 'compare' => '>', 'type' => 'NUMERIC');
+                }
+                $q->set('meta_query', $mq);
+            }
             if ($q->is_main_query() && $q->get('post_type') === 'product' && !empty($_GET['ml_nhan'])) {
                 $mq   = (array) $q->get('meta_query');
                 $mq[] = array('key' => '_ml_nhan', 'value' => sanitize_key($_GET['ml_nhan']));
