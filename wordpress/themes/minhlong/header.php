@@ -25,8 +25,12 @@ $hotline = ml_opt('ml_hotline');
       <?php endif; ?>
     </div>
     <div class="ml-topbar-right">
-      <a href="<?php echo esc_url(ml_zalo_link()); ?>" target="_blank" rel="noopener" class="ml-hide-sm">Zalo: <?php echo esc_html(ml_opt('ml_zalo')); ?></a>
-      <a href="<?php echo esc_attr(ml_tel($hotline)); ?>"><?php echo ml_icon('phone', 15); ?>Hotline: <strong><?php echo esc_html($hotline); ?></strong></a>
+      <?php // Zalo trùng số hotline thì không lặp lại (đã có nút Zalo nổi) ?>
+      <?php if (ml_opt('ml_zalo') && preg_replace('/\D/', '', ml_opt('ml_zalo')) !== preg_replace('/\D/', '', $hotline)) : ?>
+        <a href="<?php echo esc_url(ml_zalo_link()); ?>" target="_blank" rel="noopener" class="ml-hide-sm">Zalo: <?php echo esc_html(ml_opt('ml_zalo')); ?></a>
+      <?php endif; ?>
+      <?php // Hotline ở thanh trên chỉ hiện khi khối "Hotline 24/7" lớn bị ẩn (màn ≤ 1100px) ?>
+      <a class="ml-topbar-hotline" href="<?php echo esc_attr(ml_tel($hotline)); ?>"><?php echo ml_icon('phone', 15); ?>Hotline: <strong><?php echo esc_html($hotline); ?></strong></a>
     </div>
   </div>
 </div>
