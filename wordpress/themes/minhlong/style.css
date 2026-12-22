@@ -394,6 +394,25 @@ ul.products::before, ul.products::after { display: none !important; }
 .ml-shop-sidebar .ml-side-box ul li a:hover, .ml-shop-sidebar .ml-side-box li.is-active > a { color: var(--ml-blue); font-weight: 500; }
 .ml-shop-sidebar .ml-side-box ul ul { padding-left: 12px; border-left: 2px solid var(--ml-sky-light); margin-bottom: 4px; }
 .ml-brand-list span { color: var(--ml-muted); font-size: 13px; }
+.ml-loc-dau, .ml-nut-loc { display: none; }
+.ml-nut-loc {
+  align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--ml-blue); border-radius: var(--ml-radius);
+  background: #fff; color: var(--ml-blue); font-weight: 600; font-size: 15px; cursor: pointer; margin: 0 10px 12px 0;
+}
+.ml-loc-xoa {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 10px 14px; border: 1px dashed var(--ml-red); border-radius: var(--ml-radius);
+  background: #fff; color: var(--ml-red); font-weight: 600; font-size: 14.5px;
+}
+.ml-loc-xoa:hover { background: #fdf0ef; color: var(--ml-red-dark); }
+/* Nút tròn nổi: hiện khi đã kéo qua nút "Bộ lọc" (main.js), góc trái trên thanh Gọi / Zalo */
+.ml-nut-loc-noi {
+  display: none; position: fixed; left: 14px; bottom: 72px; z-index: 85; width: 48px; height: 48px; border-radius: 50%; border: 0;
+  background: var(--ml-blue); color: #fff; align-items: center; justify-content: center; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(11, 46, 89, .3); opacity: 0; transform: scale(.6); pointer-events: none; transition: opacity .2s, transform .2s;
+}
+.ml-nut-loc-noi.is-visible { opacity: .95; transform: none; pointer-events: auto; }
+.ml-nut-loc-noi .ml-nut-loc-so { position: absolute; top: -3px; right: -3px; border: 2px solid #fff; height: 22px; }
+.ml-nut-loc-so { background: var(--ml-red); color: #fff; border-radius: 10px; min-width: 20px; height: 20px; padding: 0 6px; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
 /* Lọc theo giá: ô vuông như checkbox */
 .ml-price-filter ul li a, .ml-price-filter ul li .is-empty { display: flex !important; align-items: center; gap: 10px; }
 .ml-price-filter .is-empty { padding: 6px 0; color: #a3adb9; font-size: 14.5px; cursor: default; }
@@ -536,8 +555,24 @@ ul.products::before, ul.products::after { display: none !important; }
   .ml-commit:nth-child(2) { border-right: 0; }
   .ml-commit:nth-child(-n+2) { border-bottom: 1px solid var(--ml-line); }
   .ml-about-grid, .ml-cta-grid, .ml-article-layout, .woocommerce div.product { grid-template-columns: 1fr; }
-  .ml-shop-layout { grid-template-columns: 1fr; }
-  .ml-shop-sidebar { order: 2; }
+  .ml-shop-layout { grid-template-columns: minmax(0, 1fr); }
+  /* Bộ lọc thành ngăn trượt từ trái, mở bằng nút "Bộ lọc" */
+  .ml-shop-sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 210; width: min(86vw, 340px); overflow-y: auto; overscroll-behavior: contain;
+    background: var(--ml-bg); padding: 0 14px 24px; transform: translateX(-105%); transition: transform .25s ease; visibility: hidden;
+  }
+  .ml-shop-sidebar.is-open { transform: none; visibility: visible; box-shadow: 4px 0 24px rgba(0, 0, 0, .2); }
+  .ml-loc-dau { display: flex; position: sticky; top: 0; z-index: 1; align-items: center; justify-content: space-between; margin: 0 -14px 12px; padding: 0 6px 0 16px; height: 54px; background: var(--ml-navy); color: #fff; font-size: 17px; }
+  .ml-loc-dong { background: none; border: 0; color: #fff; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .ml-nut-loc { display: inline-flex; float: left; margin-bottom: 14px; }
+  .ml-nut-loc-noi { display: flex; }
+  /* Hàng đầu danh sách: số kết quả một dòng, dưới là [Bộ lọc] ... [Sắp xếp] */
+  .woocommerce .ml-shop-main .woocommerce-result-count { float: none; margin: 0 0 10px; }
+  .woocommerce .ml-shop-main .woocommerce-ordering { float: right; margin-bottom: 14px; }
+  .woocommerce .ml-shop-main .woocommerce-ordering select { height: 40px; }
+  .ml-shop-main ul.products { clear: both; }
+  .ml-loc-nen { position: fixed; inset: 0; z-index: 205; background: rgba(11, 46, 89, .45); }
+  html.ml-loc-mo { overflow: hidden; }
   .ml-article-side { position: static; }
   .ml-footer-grid { grid-template-columns: 1fr 1fr; }
   .ml-hero-content h1, .ml-hero-content h2 { font-size: 32px; }
@@ -676,3 +711,13 @@ ul.products::before, ul.products::after { display: none !important; }
   .ml-ctv td:nth-child(2) { white-space: normal; font-size: 17px; }
   .ml-ctv td:nth-child(3) { font-size: 14px; color: var(--ml-muted); }
 }
+
+/* Bảng giá trong trang dịch vụ: cuộn ngang trên điện thoại, cột giá nổi bật */
+.ml-article { min-width: 0; }
+.ml-bang-dv { overflow-x: auto; margin: 1em 0; -webkit-overflow-scrolling: touch; }
+.ml-bang-dv table { margin: 0; min-width: 480px; }
+.ml-bang-dv td.gia { font-weight: 700; color: var(--ml-red); white-space: nowrap; }
+.ml-bang-dv td.giua, .ml-bang-dv th.giua { text-align: center; }
+.ml-ghi-chu { font-size: 14px; color: var(--ml-muted); }
+.ml-bang-ngan th, .ml-bang-ngan td { white-space: nowrap; }
+@media (max-width: 600px) { .ml-bang-dv:not(.ml-bang-ngan) table { min-width: 0; } .ml-bang-dv:not(.ml-bang-ngan) td.gia { white-space: normal; } }

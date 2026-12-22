@@ -67,6 +67,7 @@ function ml_icon($name, $size = 20, $class = '')
         'map'      => '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
         'search'   => '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
         'menu'     => '<path d="M4 6h16M4 12h16M4 18h16"/>',
+        'filter'   => '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
         'close'    => '<path d="M18 6 6 18M6 6l12 12"/>',
         'chevron'  => '<path d="m9 18 6-6-6-6"/>',
         'down'     => '<path d="m6 9 6 6 6-6"/>',

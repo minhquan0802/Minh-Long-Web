@@ -27,7 +27,7 @@ while (have_posts()) : the_post();
       <p class="ml-muted">Khảo sát và báo giá miễn phí trong khu vực nội thành.</p>
     </div>
     <div class="ml-side-box"><h3>Dịch vụ khác</h3><ul class="ml-side-posts">
-      <?php foreach (ml_get_services(8) as $s) : if ($s->ID === get_the_ID()) { continue; } ?>
+      <?php foreach (ml_get_services(30) as $s) : if ($s->ID === get_the_ID()) { continue; } ?>
         <li><a href="<?php echo esc_url(get_permalink($s)); ?>"><?php echo esc_html(get_the_title($s)); ?></a></li>
       <?php endforeach; ?>
     </ul></div>

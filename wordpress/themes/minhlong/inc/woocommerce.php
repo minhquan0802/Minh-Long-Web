@@ -473,7 +473,12 @@ function ml_shop_sidebar()
 {
     $current = is_product_category() ? get_queried_object_id() : 0;
     $cats = get_terms(array('taxonomy' => 'product_cat', 'hide_empty' => true, 'parent' => 0, 'orderby' => 'menu_order'));
-    echo '<aside class="ml-shop-sidebar">';
+    // Điện thoại: cột này thành ngăn trượt, mở bằng nút "Bộ lọc" (ml_nut_loc) ở đầu danh sách
+    echo '<aside class="ml-shop-sidebar" id="ml-loc" aria-label="Bộ lọc sản phẩm">';
+    echo '<div class="ml-loc-dau"><strong>Bộ lọc</strong><button type="button" class="ml-loc-dong" aria-label="Đóng bộ lọc">' . ml_icon('close', 22) . '</button></div>';
+    if (ml_so_loc()) {
+        echo '<a class="ml-loc-xoa" href="' . esc_url(ml_url_bo_loc()) . '" rel="nofollow">' . ml_icon('close', 16) . 'Xoá tất cả bộ lọc (' . ml_so_loc() . ')</a>';
+    }
     echo '<div class="ml-side-box"><h3>Danh mục sản phẩm</h3><ul>';
     foreach ($cats as $cat) {
         if ($cat->slug === 'uncategorized' || $cat->slug === 'chua-phan-loai') {
@@ -667,3 +672,28 @@ add_action('admin_footer-edit.php', function () {
 </script>
     <?php
 });
+
+
+/** Số bộ lọc đang chọn (loại camera, thương hiệu, khoảng giá). */
+function ml_so_loc()
+{
+    return count(ml_dang_chon('loai')) + count(ml_dang_chon('thuong-hieu')) + (isset($_GET['min_price']) ? 1 : 0);
+}
+
+/** Link bỏ hết bộ lọc, giữ trang đang xem (danh mục / tìm kiếm) và cách sắp xếp. */
+function ml_url_bo_loc()
+{
+    $url = remove_query_arg(array('loai', 'thuong-hieu', 'min_price', 'max_price', 'paged', 'product-page'));
+    return preg_replace('#/page/\\d+/?#', '/', $url);
+}
+
+/** Nút "Bộ lọc" (chỉ hiện trên điện thoại / máy tính bảng) ở đầu danh sách + nút tròn nổi khi đã kéo qua nút này. */
+function ml_nut_loc()
+{
+    $so    = ml_so_loc();
+    $badge = $so ? '<span class="ml-nut-loc-so">' . $so . '</span>' : '';
+    echo '<button type="button" class="ml-nut-loc" aria-controls="ml-loc" aria-expanded="false">' . ml_icon('filter', 18) . 'Bộ lọc' . ($so ? ' ' . $badge : '') . '</button>';
+    echo '<button type="button" class="ml-nut-loc-noi" aria-controls="ml-loc" aria-label="Mở bộ lọc">' . ml_icon('filter', 22) . $badge . '</button>';
+}
+add_action('woocommerce_before_shop_loop', 'ml_nut_loc', 25);
+add_action('woocommerce_no_products_found', 'ml_nut_loc', 5);

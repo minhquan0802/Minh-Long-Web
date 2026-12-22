@@ -159,4 +159,49 @@
       location.href = u.toString();
     });
   });
+
+})();
+
+/* Trang danh mục trên điện thoại: nút "Bộ lọc" mở cột lọc dạng ngăn trượt */
+(function () {
+  'use strict';
+  var loc = document.getElementById('ml-loc');
+  var nutLoc = document.querySelector('.ml-nut-loc');
+  var nutNoi = document.querySelector('.ml-nut-loc-noi');
+  if (!loc || !nutLoc) return;
+  var nen = null, moTu = nutLoc;
+  var dongLoc = function () {
+    if (!loc.classList.contains('is-open')) return;
+    loc.classList.remove('is-open');
+    document.documentElement.classList.remove('ml-loc-mo');
+    nutLoc.setAttribute('aria-expanded', 'false');
+    if (nen) { nen.remove(); nen = null; }
+    moTu.focus({ preventScroll: true });
+  };
+  var moLoc = function (ev) {
+    moTu = ev.currentTarget;
+    loc.classList.add('is-open');
+    document.documentElement.classList.add('ml-loc-mo');
+    nutLoc.setAttribute('aria-expanded', 'true');
+    nen = document.createElement('div');
+    nen.className = 'ml-loc-nen';
+    nen.addEventListener('click', dongLoc);
+    document.body.appendChild(nen);
+    var dong = loc.querySelector('.ml-loc-dong');
+    if (dong) dong.focus();
+  };
+  nutLoc.addEventListener('click', moLoc);
+  loc.querySelector('.ml-loc-dong').addEventListener('click', dongLoc);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') dongLoc(); });
+  window.addEventListener('pageshow', dongLoc);   // quay lại trang bằng nút Back: ngăn đóng sẵn
+
+  // Nút tròn nổi: chỉ hiện khi nút "Bộ lọc" đã trôi lên khỏi màn hình
+  if (nutNoi) {
+    nutNoi.addEventListener('click', moLoc);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (e) {
+        nutNoi.classList.toggle('is-visible', !e[0].isIntersecting && e[0].boundingClientRect.top < 0);
+      }).observe(nutLoc);
+    }
+  }
 })();
