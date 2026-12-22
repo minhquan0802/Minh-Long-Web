@@ -89,7 +89,8 @@ add_action('customize_register', function ($wp) {
 
     /* ---- Liên hệ ---- */
     $wp->add_section('ml_contact', array('title' => 'Minh Long: Liên hệ', 'priority' => 25));
-    $text('ml_company', 'Tên công ty', 'ml_contact');
+    $text('ml_company', 'Tên công ty', 'ml_contact', 'textarea', 'Xuống dòng (Enter) ở đâu thì chân trang ngắt dòng ở đó');
+    $text('ml_tax', 'Mã số thuế', 'ml_contact');
     $text('ml_hotline', 'Hotline chính', 'ml_contact');
     $text('ml_hotline_2', 'Hotline phụ (không bắt buộc)', 'ml_contact');
     $text('ml_zalo', 'Số Zalo', 'ml_contact', 'text', 'Dùng cho nút "Chat Zalo"');

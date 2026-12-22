@@ -17,7 +17,8 @@ if (!$map && ml_opt('ml_address')) {
   <div class="ml-container ml-footer-grid">
     <div class="ml-footer-col ml-footer-about">
       <?php ml_logo(true); ?>
-      <p class="ml-footer-company"><?php echo esc_html(ml_opt('ml_company')); ?></p>
+      <p class="ml-footer-company"><?php echo nl2br(esc_html(ml_opt('ml_company'))); ?></p>
+      <?php if (ml_opt('ml_tax')) : ?><p class="ml-footer-tax">Mã số thuế: <?php echo esc_html(ml_opt('ml_tax')); ?></p><?php endif; ?>
       <p><?php echo esc_html(ml_opt('ml_footer_about')); ?></p>
       <ul class="ml-footer-contact">
         <?php if (ml_opt('ml_address')) : ?><li><?php echo ml_icon('map', 17); ?><span><?php echo nl2br(esc_html(ml_opt('ml_address'))); ?></span></li><?php endif; ?>
@@ -61,7 +62,7 @@ if (!$map && ml_opt('ml_address')) {
     </div>
   </div>
   <div class="ml-footer-bottom">
-    <div class="ml-container">© <?php echo esc_html(date_i18n('Y')); ?> <?php echo esc_html(ml_opt('ml_company')); ?>. Bảo lưu mọi quyền.</div>
+    <div class="ml-container">© <?php echo esc_html(date_i18n('Y')); ?> <?php echo esc_html(preg_replace('/\s+/u', ' ', ml_opt('ml_company'))); ?>. Bảo lưu mọi quyền.</div>
   </div>
 </footer>
 
