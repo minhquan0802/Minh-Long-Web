@@ -616,3 +616,63 @@ ul.products::before, ul.products::after { display: none !important; }
   .ml-topbar-left { display: none; }
   .ml-topbar-inner { justify-content: center; }
 }
+
+/* =====================================================================
+   Trang "Cộng tác viên" (nội dung sửa trong admin; các khối dùng class bên dưới)
+   ===================================================================== */
+.ml-content-page:has(.ml-ctv) { max-width: none; }
+.ml-ctv { font-size: 16px; line-height: 1.7; }
+.ml-ctv h2 { font-size: 24px; color: var(--ml-navy); margin: 48px 0 18px; }
+.ml-ctv .ml-ctv-lead { font-size: 18px; max-width: 820px; }
+.ml-ctv-nut { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 8px; }
+.ml-ctv-nut .ml-btn { min-height: 48px; }
+.ml-cho-duyet { background: #fff3b0; padding: 0 3px; border-radius: 3px; }
+
+/* Thẻ quyền lợi / dịch vụ */
+.ml-ctv-the { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; padding: 0; margin: 0; list-style: none; }
+.ml-content .ml-ctv-the { padding-left: 0; }
+.ml-ctv-the > li { margin: 0 !important; background: #fff; border: 1px solid var(--ml-line); border-top: 3px solid var(--ml-blue); border-radius: var(--ml-radius); padding: 18px 20px; box-shadow: var(--ml-shadow); }
+.ml-ctv-the strong { display: block; color: var(--ml-navy); font-size: 17px; margin-bottom: 4px; }
+.ml-ctv-the a { font-weight: 500; }
+
+/* Bảng hoa hồng */
+.ml-ctv table { background: #fff; }
+.ml-ctv thead th { background: var(--ml-navy); color: #fff; border-color: var(--ml-navy); }
+.ml-ctv td:nth-child(2) { font-weight: 700; color: var(--ml-red); white-space: nowrap; }
+.ml-ctv .ml-ctv-ghi-chu { font-size: 14px; color: var(--ml-muted); }
+
+/* Các bước */
+.ml-ctv-buoc { counter-reset: buoc; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 0 !important; list-style: none; }
+.ml-ctv-buoc > li { counter-increment: buoc; position: relative; margin: 0 !important; background: var(--ml-sky-light); border-radius: var(--ml-radius); padding: 52px 18px 18px; }
+.ml-ctv-buoc > li::before { content: counter(buoc); position: absolute; top: 14px; left: 18px; width: 30px; height: 30px; border-radius: 50%; background: var(--ml-blue); color: #fff; font-weight: 700; display: grid; place-items: center; }
+.ml-ctv-buoc strong { display: block; color: var(--ml-navy); }
+
+/* Hỏi đáp */
+.ml-ctv details { border: 1px solid var(--ml-line); border-radius: var(--ml-radius); background: #fff; margin-bottom: 10px; }
+.ml-ctv summary { cursor: pointer; padding: 14px 18px; font-weight: 500; color: var(--ml-navy); }
+.ml-ctv details[open] summary { border-bottom: 1px solid var(--ml-line); }
+.ml-ctv details > p { margin: 0; padding: 14px 18px; }
+
+/* Hai form */
+.ml-ctv-form { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.ml-ctv-form > div { background: var(--ml-bg); border-radius: var(--ml-radius); padding: 24px; scroll-margin-top: 140px; }
+.ml-ctv-form h3 { margin: 0 0 6px; color: var(--ml-navy); }
+.ml-ctv-form .wpcf7 { margin-top: 14px; }
+
+/* Dải kêu gọi cuối trang */
+.ml-ctv-cuoi { margin-top: 48px; background: var(--ml-navy); color: #fff; border-radius: var(--ml-radius); padding: 28px; text-align: center; }
+.ml-ctv-cuoi h2 { color: #fff; margin: 0 0 6px; }
+.ml-ctv-cuoi .ml-ctv-nut { justify-content: center; }
+
+@media (max-width: 768px) {
+  .ml-ctv h2 { font-size: 21px; margin-top: 36px; }
+  .ml-ctv-form { grid-template-columns: 1fr; }
+  /* Bảng hoa hồng: mỗi dòng thành một thẻ */
+  .ml-ctv table, .ml-ctv tbody, .ml-ctv tr, .ml-ctv td { display: block; width: 100%; }
+  .ml-ctv thead { display: none; }
+  .ml-ctv tr { border: 1px solid var(--ml-line); border-left: 3px solid var(--ml-blue); border-radius: var(--ml-radius); margin-bottom: 10px; padding: 10px 14px; }
+  .ml-ctv td { border: 0; padding: 2px 0; }
+  .ml-ctv td:first-child { font-weight: 500; color: var(--ml-navy); }
+  .ml-ctv td:nth-child(2) { white-space: normal; font-size: 17px; }
+  .ml-ctv td:nth-child(3) { font-size: 14px; color: var(--ml-muted); }
+}

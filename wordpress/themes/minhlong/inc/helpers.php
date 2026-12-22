@@ -146,3 +146,14 @@ function ml_breadcrumb($items)
     }
     echo '</nav>';
 }
+
+/**
+ * [ml_nut_lien_he] — nút Gọi hotline + Chat Zalo (lấy số trong Tuỳ biến), dùng trong nội dung trang.
+ */
+add_shortcode('ml_nut_lien_he', function () {
+    $hotline = ml_opt('ml_hotline');
+    return '<div class="ml-ctv-nut">'
+        . '<a class="ml-btn ml-btn-red" href="' . esc_attr(ml_tel($hotline)) . '">' . ml_icon('phone', 18) . 'Gọi ' . esc_html($hotline) . '</a>'
+        . '<a class="ml-btn ml-btn-zalo" href="' . esc_url(ml_zalo_link()) . '" target="_blank" rel="noopener">' . ml_icon('message', 18) . 'Chat Zalo</a>'
+        . '</div>';
+});

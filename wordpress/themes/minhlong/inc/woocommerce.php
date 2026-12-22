@@ -18,9 +18,10 @@ add_filter('woocommerce_variation_is_purchasable', '__return_false');
 remove_action('woocommerce_after_shop_loop_item', 'woocommerce_template_loop_add_to_cart', 10);
 remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_add_to_cart', 30);
 
-// Ai vào thẳng /gio-hang, /thanh-toan → về trang sản phẩm
+// Ai vào thẳng /gio-hang, /thanh-toan, /tai-khoan → về trang sản phẩm (web không bán online, khách không cần tài khoản;
+// admin đăng nhập qua /wp-admin như thường)
 add_action('template_redirect', function () {
-    if ((function_exists('is_cart') && is_cart()) || (function_exists('is_checkout') && is_checkout())) {
+    if ((function_exists('is_cart') && is_cart()) || (function_exists('is_checkout') && is_checkout()) || (function_exists('is_account_page') && is_account_page())) {
         wp_safe_redirect(wc_get_page_permalink('shop'));
         exit;
     }
