@@ -23,6 +23,8 @@ require ML_BG_DIR . '/inc/class-ml-nhap-gia.php';
 require ML_BG_DIR . '/inc/class-ml-anh-hikvision.php';
 require ML_BG_DIR . '/inc/class-ml-nguon-mo-ta.php';
 require ML_BG_DIR . '/inc/class-ml-anh-imou.php';
+require ML_BG_DIR . '/inc/class-ml-loai-camera.php';
+ML_Loai_Camera::init();
 
 if (is_admin()) {
     require ML_BG_DIR . '/inc/class-ml-admin.php';

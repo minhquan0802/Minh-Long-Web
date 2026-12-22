@@ -57,7 +57,9 @@ class ML_Nhap_Gia
     private $bg;
     private $anh_that;   // thư mục ảnh thật (tên file = mã), có thể null
     private $log;        // hàm ghi log
-    public $thong_ke = array('tao' => 0, 'cap_nhat' => 0, 'doi_gia' => 0, 'giu_ten' => 0, 'an_ngung_sx' => 0, 'anh_moi' => 0, 'anh_thay' => 0);
+    public $thong_ke = array('tao' => 0, 'cap_nhat' => 0, 'doi_gia' => 0, 'giu_ten' => 0, 'an_ngung_sx' => 0, 'anh_moi' => 0, 'anh_thay' => 0, 'chua_ro_loai' => 0);
+    public $ds_chua_ro_loai = array();
+    public $ds_giu_ten = array();        // tên đã sửa tay (giữ nguyên): mã => tên trên web   // camera không đoán được loại: mã => tên
     public $doi_gia = array();   // mã => array(cũ, mới)
     public $ds_tao = array();    // mã => array(tên, giá, danh mục) — để xem trước
     /** Dữ liệu để hoàn tác lần nhập: sản phẩm tạo mới + giá / tình trạng cũ của sản phẩm bị cập nhật. */
@@ -182,7 +184,8 @@ class ML_Nhap_Gia
     /** Giá / tình trạng hiện tại của sản phẩm (để hoàn tác). */
     private static function anh_chup(WC_Product $p)
     {
-        return array('gia' => $p->get_regular_price(), 'gia_km' => $p->get_sale_price(), 'kho' => $p->get_stock_status(), 'hien' => $p->get_catalog_visibility(), 'nhan' => (string) $p->get_meta('_ml_nhan'));
+        return array('gia' => $p->get_regular_price(), 'gia_km' => $p->get_sale_price(), 'kho' => $p->get_stock_status(), 'hien' => $p->get_catalog_visibility(), 'nhan' => (string) $p->get_meta('_ml_nhan'),
+            'loai' => wp_get_object_terms($p->get_id(), ML_Loai_Camera::TAX, array('fields' => 'ids')), 'loai_may' => get_post_meta($p->get_id(), ML_Loai_Camera::META_MAY, true));
     }
 
     /**
@@ -205,6 +208,10 @@ class ML_Nhap_Gia
                 $p->update_meta_data('_ml_nhan', $c['nhan']);
             }
             $p->save();
+            if (isset($c['loai']) && is_array($c['loai'])) {
+                wp_set_object_terms($id, array_map('intval', $c['loai']), ML_Loai_Camera::TAX);
+                $c['loai_may'] === '' ? delete_post_meta($id, ML_Loai_Camera::META_MAY) : update_post_meta($id, ML_Loai_Camera::META_MAY, $c['loai_may']);
+            }
             $kq['tra_gia']++;
         }
         foreach ($du_lieu['tao'] as $id) {
@@ -223,6 +230,7 @@ class ML_Nhap_Gia
         $this->thong_ke['tao']++;
         $this->ds_tao[$sp['ma']] = array($sp['ten'], $sp['gia'], $sp['danh_muc']);
         if (!$ghi) {
+            $this->gan_loai(0, $sp, false);
             return;
         }
         $p = new WC_Product_Simple();
@@ -233,6 +241,7 @@ class ML_Nhap_Gia
         $p->update_meta_data(self::META_QUAN_LY, $sp['nguon']);
         $id = $p->save();
         $this->hoan_tac['tao'][] = $id;
+        $this->gan_loai($id, $sp, true);
         $this->gan_anh($p, $sp, true);
         ($this->log)("+ {$sp['ma']}  {$sp['ten']}");
         return $id;
@@ -251,8 +260,10 @@ class ML_Nhap_Gia
         $duoc_doi_noi_dung = $ten_may === '' || $ten_may === $p->get_name();
         if (!$duoc_doi_noi_dung) {
             $this->thong_ke['giu_ten']++;
+            $this->ds_giu_ten[$sp['ma']] = $p->get_name();
         }
         if (!$ghi) {
+            $this->gan_loai($p->get_id(), $sp, false, $p->get_name());
             return;
         }
         $this->hoan_tac['cu'][$p->get_id()] = self::anh_chup($p);
@@ -265,7 +276,20 @@ class ML_Nhap_Gia
         $this->dien_gia_tinh_trang($p, $sp);
         $p->update_meta_data(self::META_QUAN_LY, $sp['nguon']);
         $p->save();
+        $this->gan_loai($p->get_id(), $sp, true, $p->get_name());
         $this->gan_anh($p, $sp, false);
+    }
+
+    /** Camera: tự gán "Loại camera" theo tên / mã (giữ loại đã gán tay). */
+    private function gan_loai($id, array $sp, $ghi, $ten = null)
+    {
+        if (!ML_Loai_Camera::la_camera($sp['danh_muc'])) {
+            return;
+        }
+        if (ML_Loai_Camera::ap_dung($id, $ten ?? $sp['ten'], $sp['ma'], $ghi) === 'chua_ro') {
+            $this->thong_ke['chua_ro_loai']++;
+            $this->ds_chua_ro_loai[$sp['ma']] = $ten ?? $sp['ten'];
+        }
     }
 
     private function dien_noi_dung(WC_Product $p, array $sp)

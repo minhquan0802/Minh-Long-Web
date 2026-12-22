@@ -7,6 +7,9 @@
 .ml-bg-o strong { display: block; font-size: 24px; line-height: 1.2; }
 .ml-bg-o span { color: #50575e; }
 .ml-bg-o.xanh strong { color: #008a20; }
+a.ml-bg-o { display: block; color: inherit; text-decoration: none; }
+a.ml-bg-o:hover, a.ml-bg-o:focus { border-color: #2271b1; background: #f0f6fc; box-shadow: none; }
+a.ml-bg-o span { text-decoration: underline; text-decoration-color: #c3c4c7; }
 .ml-bg-o.cam strong { color: #b26200; }
 .ml-bg-o.do strong { color: #d63638; }
 .ml-bg details { margin: 10px 0; }

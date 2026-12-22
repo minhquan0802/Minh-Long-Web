@@ -143,3 +143,20 @@
     top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
   }
 })();
+
+/* Ô tìm kiếm: đang ở trang kết quả tìm mà bấm dấu × (xoá chữ) → quay về danh sách sản phẩm,
+   giữ bộ lọc đang chọn. Trang khác: × chỉ xoá chữ như mặc định của trình duyệt. */
+(function () {
+  'use strict';
+  if (!new URLSearchParams(location.search).has('s')) return;
+  document.querySelectorAll('input[type="search"][name="s"]').forEach(function (o) {
+    o.addEventListener('search', function () {
+      if (o.value !== '') return;   // Enter khi còn chữ: để form tìm như thường
+      var u = new URL(typeof mlTrangSanPham === 'string' ? mlTrangSanPham : '/?post_type=product', location.href);
+      new URLSearchParams(location.search).forEach(function (v, k) {   // giữ bộ lọc (loại, giá, hãng…)
+        if (k !== 's' && k !== 'paged' && k !== 'post_type') u.searchParams.set(k, v);
+      });
+      location.href = u.toString();
+    });
+  });
+})();

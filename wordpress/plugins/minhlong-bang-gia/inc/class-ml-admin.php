@@ -31,6 +31,26 @@ class ML_Bang_Gia_Admin
         add_action('admin_post_ml_bg_huy', array(__CLASS__, 'huy'));
         add_action('admin_post_ml_bg_hoan_tac', array(__CLASS__, 'xu_ly_hoan_tac'));
         add_action('admin_post_ml_bg_tai_csv', array(__CLASS__, 'tai_csv'));
+        add_action('admin_post_ml_bg_phan_loai', array(__CLASS__, 'phan_loai'));
+        // Sản phẩm → Tất cả sản phẩm: lọc theo nhãn "Sắp về" / "Ngừng kinh doanh" (từ cột tình trạng của bảng giá)
+        add_action('restrict_manage_posts', function ($pt) {
+            if ($pt !== 'product') {
+                return;
+            }
+            $chon = sanitize_key($_GET['ml_nhan'] ?? '');
+            echo '<select name="ml_nhan"><option value="">Lọc theo nhãn</option>';
+            foreach (array('sap-ve' => 'Sắp về', 'ngung' => 'Ngừng kinh doanh') as $k => $v) {
+                echo '<option value="' . $k . '"' . selected($chon, $k, false) . '>' . $v . '</option>';
+            }
+            echo '</select>';
+        }, 21);
+        add_action('pre_get_posts', function ($q) {
+            if ($q->is_main_query() && $q->get('post_type') === 'product' && !empty($_GET['ml_nhan'])) {
+                $mq   = (array) $q->get('meta_query');
+                $mq[] = array('key' => '_ml_nhan', 'value' => sanitize_key($_GET['ml_nhan']));
+                $q->set('meta_query', $mq);
+            }
+        });
         add_action('wp_ajax_ml_bg_buoc', array(__CLASS__, 'buoc'));
     }
 
@@ -142,7 +162,7 @@ class ML_Bang_Gia_Admin
             'id' => $id, 'luc' => time(), 'nguoi' => $nguoi->display_name, 'files' => $ten_file, 'loi_file' => $loi,
             'trang_thai' => 'xem-truoc', 'buoc' => 'nhap', 'vi_tri' => 0, 'tong' => count($bg->items),
             'xem_truoc' => array(
-                'thong_ke' => $n->thong_ke, 'tao' => $n->ds_tao, 'doi_gia' => $n->doi_gia,
+                'thong_ke' => $n->thong_ke, 'tao' => $n->ds_tao, 'doi_gia' => $n->doi_gia, 'chua_ro_loai' => $n->ds_chua_ro_loai, 'giu_ten' => $n->ds_giu_ten,
                 'canh_bao' => $bg->canh_bao, 'ngung_sx' => count(array_filter(array_column($bg->items, 'ngung_sx'))),
                 'nhan' => array_count_values(array_filter(array_column($bg->items, 'nhan'))),
                 'theo_danh_muc' => array_count_values(array_column($bg->items, 'danh_muc')),
@@ -362,6 +382,17 @@ class ML_Bang_Gia_Admin
     {
         self::don_xem_truoc();
         echo '<div class="wrap ml-bg"><h1>Nhập bảng giá nhà cung cấp</h1>';
+        if (!empty($_GET['phan_loai']) && ($kq = get_transient('ml_bg_phan_loai_' . get_current_user_id()))) {
+            echo '<div class="notice notice-success"><p><strong>Đã phân loại camera:</strong> gán tự động ' . (int) $kq['gan'] . ', giữ loại gán tay ' . (int) $kq['tay'] . ', chưa rõ loại ' . (int) $kq['chua_ro'] . ($kq['chua_ro'] ? ' (<a href="' . esc_url(ML_Loai_Camera::url_chua_phan_loai()) . '">xem và gán loại</a>)' : '') . '.</p>';
+            if ($kq['ds_chua_ro']) {
+                echo '<details><summary>Camera chưa rõ loại</summary><ul>';
+                foreach ($kq['ds_chua_ro'] as $ma => $ten) {
+                    echo '<li><code>' . esc_html($ma) . '</code> ' . esc_html($ten) . '</li>';
+                }
+                echo '</ul></details>';
+            }
+            echo '</div>';
+        }
         if (!empty($_GET['loi'])) {
             echo '<div class="notice notice-error"><p>' . wp_kses_post(wp_unslash(get_transient('ml_bg_loi_' . get_current_user_id()) ?: 'Có lỗi.')) . '</p></div>';
         }
@@ -394,6 +425,17 @@ class ML_Bang_Gia_Admin
                 <p class="description">Bước này <strong>chưa thay đổi gì trên web</strong>: chỉ đọc file và cho xem trước những gì sẽ thay đổi.</p>
             </form>
         </div>
+        <div class="ml-bg-card">
+            <h2>Phân loại camera</h2>
+            <p>Gán lại "Loại camera" (bán cầu, thân, PTZ…) cho mọi camera trên web theo từ khoá ở
+                <a href="<?php echo esc_url(admin_url('edit-tags.php?taxonomy=' . ML_Loai_Camera::TAX . '&post_type=product')); ?>">Sản phẩm → Loại camera</a>.
+                Dùng sau khi thêm loại mới hoặc sửa từ khoá. Camera đã gán loại bằng tay thì giữ nguyên.</p>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <?php wp_nonce_field('ml_bg_phan_loai'); ?>
+                <input type="hidden" name="action" value="ml_bg_phan_loai">
+                <button class="button">Phân loại lại camera</button>
+            </form>
+        </div>
         <?php
     }
 
@@ -411,28 +453,47 @@ class ML_Bang_Gia_Admin
         echo '<div class="ml-bg-card"><h2>' . ($l['trang_thai'] === 'xem-truoc' ? '2. Xem trước thay đổi' : 'Lần nhập ' . esc_html(wp_date('d/m/Y H:i', $l['luc']))) . '</h2>';
         echo '<p>File: <strong>' . esc_html(implode(', ', $l['files'])) . '</strong></p>';
         echo '<div class="ml-bg-so">';
-        self::o_so($l['tong'], 'sản phẩm trong bảng giá');
-        self::o_so($tk['tao'], 'sản phẩm mới', 'xanh');
-        self::o_so($tk['doi_gia'], 'đổi giá', 'cam');
-        self::o_so($x['ngung_sx'], 'ẩn vì ngừng sản xuất');
-        self::o_so($x['nhan']['sap-ve'] ?? 0, 'nhãn "Sắp về"');
-        self::o_so($x['nhan']['ngung'] ?? 0, 'nhãn "Ngừng kinh doanh"');
-        self::o_so($tk['giu_ten'], 'tên đã sửa tay (giữ nguyên)');
-        echo '</div>';
+        self::o_so($l['tong'], 'sản phẩm trong bảng giá', '', '#ml-bg-tat-ca', '');
+        self::o_so($tk['tao'], 'sản phẩm mới', 'xanh', '#ml-bg-moi');
+        self::o_so($tk['doi_gia'], 'đổi giá', 'cam', '#ml-bg-doi-gia');
+        self::o_so($x['ngung_sx'], 'ẩn vì ngừng sản xuất', '', '#ml-bg-tat-ca', 'Ngừng SX');
+        self::o_so($x['nhan']['sap-ve'] ?? 0, 'nhãn "Sắp về"', '', '#ml-bg-tat-ca', 'Sắp về');
+        self::o_so($x['nhan']['ngung'] ?? 0, 'nhãn "Ngừng kinh doanh"', '', '#ml-bg-tat-ca', 'Ngừng kinh doanh');
+        self::o_so($tk['giu_ten'], 'tên đã sửa tay (giữ nguyên)', '', isset($x['giu_ten']) ? '#ml-bg-giu-ten' : '');
+        self::o_so($tk['chua_ro_loai'] ?? 0, 'camera chưa rõ loại', ($tk['chua_ro_loai'] ?? 0) ? 'cam' : '', '#ml-bg-chua-ro');
+        echo '</div><p class="description">Bấm vào ô có số để xem danh sách; bấm mã sản phẩm để mở trang sửa sản phẩm đó.</p>';
 
         if ($x['doi_gia']) {
-            echo '<details open><summary>Đổi giá (' . count($x['doi_gia']) . ')</summary><table class="widefat striped"><thead><tr><th>Mã</th><th>Giá cũ</th><th>Giá mới</th></tr></thead><tbody>';
+            echo '<details open id="ml-bg-doi-gia"><summary>Đổi giá (' . count($x['doi_gia']) . ')</summary><table class="widefat striped"><thead><tr><th>Mã</th><th>Giá cũ</th><th>Giá mới</th></tr></thead><tbody>';
             foreach ($x['doi_gia'] as $ma => $g) {
-                echo '<tr><td><code>' . esc_html($ma) . '</code></td><td>' . esc_html(ML_Bang_Gia::vnd($g[0])) . '</td><td><strong>' . esc_html(ML_Bang_Gia::vnd($g[1])) . '</strong></td></tr>';
+                echo '<tr><td>' . self::ma_html($ma) . '</td><td>' . esc_html(ML_Bang_Gia::vnd($g[0])) . '</td><td><strong>' . esc_html(ML_Bang_Gia::vnd($g[1])) . '</strong></td></tr>';
             }
             echo '</tbody></table></details>';
         }
         if ($x['tao']) {
-            echo '<details' . (count($x['tao']) <= 30 ? ' open' : '') . '><summary>Sản phẩm mới (' . count($x['tao']) . ')</summary><table class="widefat striped"><thead><tr><th>Mã</th><th>Tên trên web</th><th>Giá</th><th>Danh mục</th></tr></thead><tbody>';
+            echo '<details id="ml-bg-moi"' . (count($x['tao']) <= 30 ? ' open' : '') . '><summary>Sản phẩm mới (' . count($x['tao']) . ')</summary><table class="widefat striped"><thead><tr><th>Mã</th><th>Tên trên web</th><th>Giá</th><th>Danh mục</th></tr></thead><tbody>';
             foreach ($x['tao'] as $ma => $t) {
-                echo '<tr><td><code>' . esc_html($ma) . '</code></td><td>' . esc_html($t[0]) . '</td><td>' . esc_html(ML_Bang_Gia::vnd($t[1])) . '</td><td>' . esc_html($t[2]) . '</td></tr>';
+                echo '<tr><td>' . self::ma_html($ma) . '</td><td>' . esc_html($t[0]) . '</td><td>' . esc_html(ML_Bang_Gia::vnd($t[1])) . '</td><td>' . esc_html($t[2]) . '</td></tr>';
             }
             echo '</tbody></table></details>';
+        }
+        if (!empty($x['chua_ro_loai'])) {
+            echo '<details id="ml-bg-chua-ro"><summary>Camera chưa rõ loại (' . count($x['chua_ro_loai']) . '): nhập xong vào sản phẩm tích "Loại camera", hoặc thêm từ khoá ở Sản phẩm → Loại camera</summary><ul>';
+            foreach ($x['chua_ro_loai'] as $ma => $ten) {
+                echo '<li>' . self::ma_html($ma) . ' ' . esc_html($ten) . '</li>';
+            }
+            echo '</ul>';
+            if ($l['trang_thai'] !== 'xem-truoc') {
+                echo '<p><a class="button" href="' . esc_url(ML_Loai_Camera::url_chua_phan_loai()) . '" target="_blank">Mở trong danh sách sản phẩm (sửa nhanh được)</a></p>';
+            }
+            echo '</details>';
+        }
+        if (!empty($x['giu_ten'])) {
+            echo '<details id="ml-bg-giu-ten"><summary>Tên đã sửa tay, giữ nguyên (' . count($x['giu_ten']) . ')</summary><ul>';
+            foreach ($x['giu_ten'] as $ma => $ten) {
+                echo '<li>' . self::ma_html($ma) . ' ' . esc_html($ten) . '</li>';
+            }
+            echo '</ul></details>';
         }
         if ($x['canh_bao']) {
             echo '<details open><summary>Cần xem lại (' . count($x['canh_bao']) . ')</summary><ul>';
@@ -542,12 +603,12 @@ class ML_Bang_Gia_Admin
             return;
         }
         $csv = wp_nonce_url(admin_url('admin-post.php?action=ml_bg_tai_csv&lan=' . $l['id']), 'ml_bg_tai_csv_' . $l['id']);
-        echo '<details class="ml-bg-tat-ca"><summary>Toàn bộ sản phẩm trong file (' . count($ds) . ')</summary>';
+        echo '<details class="ml-bg-tat-ca" id="ml-bg-tat-ca"><summary>Toàn bộ sản phẩm trong file (' . count($ds) . ')</summary>';
         echo '<p class="ml-bg-cong-cu"><input type="search" class="regular-text" placeholder="Tìm theo mã, tên, danh mục…" data-loc="#ml-bg-bang"> ';
         echo '<a class="button" href="' . esc_url($csv) . '">Tải bảng xem trước (Excel / CSV)</a></p>';
         echo '<div class="ml-bg-cuon"><table class="widefat striped" id="ml-bg-bang"><thead><tr><th>Mã</th><th>Tên trên web</th><th>Giá</th><th>Danh mục</th><th>Nhãn</th><th>Ảnh Excel</th><th>Thay đổi</th></tr></thead><tbody>';
         foreach ($ds as $r) {
-            echo '<tr><td><code>' . esc_html($r['ma']) . '</code></td><td>' . esc_html($r['ten']) . '</td><td>' . esc_html($r['gia']) . '</td><td>' . esc_html($r['danh_muc']) . '</td>';
+            echo '<tr><td>' . self::ma_html($r['ma']) . '</td><td>' . esc_html($r['ten']) . '</td><td>' . esc_html($r['gia']) . '</td><td>' . esc_html($r['danh_muc']) . '</td>';
             echo '<td>' . esc_html(trim($r['nhan'] . ' ' . $r['ngung_sx'])) . '</td><td>' . esc_html($r['anh_excel']) . '</td><td>' . esc_html($r['thay_doi']) . '</td></tr>';
         }
         echo '</tbody></table></div></details>';
@@ -578,9 +639,38 @@ class ML_Bang_Gia_Admin
         exit;
     }
 
-    private static function o_so($so, $nhan, $mau = '')
+    /** Nút "Phân loại lại camera". */
+    public static function phan_loai()
     {
-        echo '<div class="ml-bg-o ' . esc_attr($mau) . '"><strong>' . (int) $so . '</strong><span>' . esc_html($nhan) . '</span></div>';
+        if (!current_user_can(self::QUYEN)) {
+            wp_die('Không có quyền.');
+        }
+        check_admin_referer('ml_bg_phan_loai');
+        set_transient('ml_bg_phan_loai_' . get_current_user_id(), ML_Loai_Camera::phan_loai_lai(), HOUR_IN_SECONDS);
+        wp_safe_redirect(self::url(array('phan_loai' => 1)));
+        exit;
+    }
+
+    /** Ô số; có $toi (#id phần bên dưới) và số > 0 thì bấm được (mở phần đó, $tim = lọc sẵn bảng toàn bộ). */
+    private static function o_so($so, $nhan, $mau = '', $toi = '', $tim = null)
+    {
+        $the = $toi && $so ? 'a href="' . esc_attr($toi) . '"' . ($tim !== null ? ' data-tim="' . esc_attr($tim) . '"' : '') : 'div';
+        echo '<' . $the . ' class="ml-bg-o ' . esc_attr($mau) . '"><strong>' . (int) $so . '</strong><span>' . esc_html($nhan) . '</span></' . strtok($the, ' ') . '>';
+    }
+
+    /** Mã sản phẩm: link mở trang sửa sản phẩm (tab mới) nếu sản phẩm đã có trên web. */
+    private static function ma_html($ma)
+    {
+        static $ids = null;
+        if ($ids === null) {
+            global $wpdb;
+            $ids = array();
+            foreach ($wpdb->get_results("SELECT pm.meta_value AS ma, pm.post_id AS id FROM {$wpdb->postmeta} pm JOIN {$wpdb->posts} p ON p.ID = pm.post_id AND p.post_type = 'product' AND p.post_status <> 'trash' WHERE pm.meta_key = '_sku' AND pm.meta_value <> ''") as $r) {
+                $ids[$r->ma] = (int) $r->id;
+            }
+        }
+        $code = '<code>' . esc_html($ma) . '</code>';
+        return isset($ids[$ma]) ? '<a href="' . esc_url(admin_url('post.php?action=edit&post=' . $ids[$ma])) . '" target="_blank" title="Mở trang sửa sản phẩm">' . $code . '</a>' : $code;
     }
 
     /* ---------- tiện ích ---------- */

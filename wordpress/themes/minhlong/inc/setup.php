@@ -35,6 +35,9 @@ add_action('wp_enqueue_scripts', function () {
     // Phiên bản = thời điểm sửa file → trình duyệt nhớ lâu nhưng vẫn lấy bản mới khi có thay đổi
     wp_enqueue_style('ml-style', get_stylesheet_uri(), array('ml-fonts'), (string) filemtime(ML_DIR . '/style.css'));
     wp_enqueue_script('ml-main', ML_URI . '/assets/js/main.js', array(), (string) filemtime(ML_DIR . '/assets/js/main.js'), true);
+    if (is_search() && function_exists('wc_get_page_permalink')) {   // dấu × ở ô tìm → về trang Sản phẩm
+        wp_add_inline_script('ml-main', 'var mlTrangSanPham = ' . wp_json_encode(wc_get_page_permalink('shop')) . ';', 'before');
+    }
 });
 
 /** Favicon mặc định nếu chưa đặt "Biểu tượng trang" trong Tuỳ biến. */

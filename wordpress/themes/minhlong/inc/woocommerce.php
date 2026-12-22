@@ -263,26 +263,34 @@ function ml_khoang_gia()
     );
 }
 
-/** Thương hiệu đang lọc: ?thuong-hieu=hikvision,imou → array("hikvision", "imou"). */
-function ml_hang_dang_chon()
+/** Bộ lọc dạng tích chọn: tham số URL => (taxonomy, tiêu đề, chữ "Bỏ lọc …"). */
+function ml_bo_loc()
 {
-    if (empty($_GET['thuong-hieu'])) {
+    return array(
+        'loai'        => array('loai_camera', 'Loại camera', 'Bỏ lọc loại camera'),
+        'thuong-hieu' => array('product_brand', 'Thương hiệu', 'Bỏ lọc thương hiệu'),
+    );
+}
+
+/** Giá trị đang chọn của một bộ lọc: ?thuong-hieu=hikvision,imou → array("hikvision", "imou"). */
+function ml_dang_chon($tham_so)
+{
+    if (empty($_GET[$tham_so]) || !is_string($_GET[$tham_so])) {
         return array();
     }
-    $ds = array_map('sanitize_title', explode(',', wp_unslash((string) $_GET['thuong-hieu'])));
+    $ds = array_map('sanitize_title', explode(',', wp_unslash($_GET[$tham_so])));
     return array_values(array_unique(array_filter($ds)));
 }
 
 /**
- * ID sản phẩm của trang đang xem (danh mục / thương hiệu / tìm kiếm / cửa hàng) theo bộ lọc đang chọn,
- * bỏ qua lọc giá hoặc lọc hãng khi cần đếm cho chính bộ lọc đó.
+ * ID sản phẩm của trang đang xem (danh mục / thương hiệu / tìm kiếm / cửa hàng) theo các bộ lọc đang chọn,
+ * bỏ qua một bộ lọc ($bo = 'gia' hoặc tham số) khi cần đếm cho chính bộ lọc đó.
  */
-function ml_ids_ngu_canh($bo_gia = false, $bo_hang = false)
+function ml_ids_ngu_canh($bo = '')
 {
     static $nho = array();
-    $khoa = (int) $bo_gia . (int) $bo_hang;
-    if (isset($nho[$khoa])) {
-        return $nho[$khoa];
+    if (isset($nho[$bo])) {
+        return $nho[$bo];
     }
     global $wpdb;
     $tax = array('relation' => 'AND', array('taxonomy' => 'product_visibility', 'field' => 'slug', 'terms' => array('exclude-from-catalog'), 'operator' => 'NOT IN'));
@@ -290,15 +298,17 @@ function ml_ids_ngu_canh($bo_gia = false, $bo_hang = false)
     if ($o instanceof WP_Term && in_array($o->taxonomy, array('product_cat', 'product_brand'), true)) {
         $tax[] = array('taxonomy' => $o->taxonomy, 'field' => 'term_id', 'terms' => array((int) $o->term_id), 'include_children' => true);
     }
-    if (!$bo_hang && ml_hang_dang_chon()) {
-        $tax[] = array('taxonomy' => 'product_brand', 'field' => 'slug', 'terms' => ml_hang_dang_chon());
+    foreach (ml_bo_loc() as $ts => $l) {
+        if ($ts !== $bo && ml_dang_chon($ts)) {
+            $tax[] = array('taxonomy' => $l[0], 'field' => 'slug', 'terms' => ml_dang_chon($ts));
+        }
     }
     $args = array('post_type' => 'product', 'post_status' => 'publish', 'fields' => 'ids', 'posts_per_page' => -1, 'no_found_rows' => true, 'tax_query' => $tax);
     if (is_search()) {
         $args['s'] = get_search_query();
     }
     $ids = array_map('intval', get_posts($args));
-    if (!$bo_gia && $ids && isset($_GET['min_price'])) {
+    if ($bo !== 'gia' && $ids && isset($_GET['min_price'])) {
         $min = (int) $_GET['min_price'];
         $max = isset($_GET['max_price']) ? (int) $_GET['max_price'] : 0;
         $ids = array_map('intval', $wpdb->get_col($wpdb->prepare(
@@ -307,14 +317,14 @@ function ml_ids_ngu_canh($bo_gia = false, $bo_hang = false)
             $max
         )));
     }
-    return $nho[$khoa] = $ids;
+    return $nho[$bo] = $ids;
 }
 
-/** Số sản phẩm (có giá) trong mỗi khoảng giá, theo trang đang xem + hãng đang lọc. */
+/** Số sản phẩm (có giá) trong mỗi khoảng giá, theo trang đang xem + bộ lọc khác đang chọn. */
 function ml_dem_theo_gia()
 {
     global $wpdb;
-    $ids = ml_ids_ngu_canh(true, false);
+    $ids = ml_ids_ngu_canh('gia');
     $dem = array();
     foreach (ml_khoang_gia() as $nhan => $k) {
         $dem[$nhan] = !$ids ? 0 : (int) $wpdb->get_var($wpdb->prepare(
@@ -326,36 +336,72 @@ function ml_dem_theo_gia()
     return $dem;
 }
 
-/** Số sản phẩm mỗi thương hiệu, theo trang đang xem + khoảng giá đang lọc: slug => (tên, số). */
-function ml_dem_theo_hang()
+/** Số sản phẩm mỗi mục của một bộ lọc (hãng / loại camera), theo trang đang xem + bộ lọc khác: slug => (tên, số). */
+function ml_dem_theo_muc($tham_so)
 {
     global $wpdb;
-    $ids = ml_ids_ngu_canh(false, true);
-    if (!$ids) {
+    $ids = ml_ids_ngu_canh($tham_so);
+    $tax = ml_bo_loc()[$tham_so][0];
+    if (!$ids || !taxonomy_exists($tax)) {
         return array();
     }
     $kq = array();
-    foreach ($wpdb->get_results("SELECT t.slug, t.name, COUNT(DISTINCT tr.object_id) AS so FROM {$wpdb->term_relationships} tr
-        JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id AND tt.taxonomy = 'product_brand'
+    foreach ($wpdb->get_results($wpdb->prepare("SELECT t.term_id, t.slug, t.name, COUNT(DISTINCT tr.object_id) AS so FROM {$wpdb->term_relationships} tr
+        JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id AND tt.taxonomy = %s
         JOIN {$wpdb->terms} t ON t.term_id = tt.term_id
-        WHERE tr.object_id IN (" . implode(',', $ids) . ') GROUP BY t.term_id ORDER BY t.name') as $r) {
-        $kq[$r->slug] = array($r->name, (int) $r->so);
+        WHERE tr.object_id IN (" . implode(',', $ids) . ') GROUP BY t.term_id ORDER BY t.name', $tax)) as $r) {
+        $kq[$r->slug] = array($r->name, (int) $r->so, (int) get_term_meta($r->term_id, 'thu_tu', true));
     }
+    uasort($kq, function ($a, $b) {   // loại camera: theo "Thứ tự" trong admin; hãng: theo tên (thứ tự đều 0)
+        return $a[2] <=> $b[2];
+    });
     return $kq;
 }
 
-/** Áp lọc thương hiệu vào danh sách sản phẩm của trang. */
-add_action('woocommerce_product_query', function ($q) {
-    if ($hang = ml_hang_dang_chon()) {
-        $tax   = (array) $q->get('tax_query');
-        $tax[] = array('taxonomy' => 'product_brand', 'field' => 'slug', 'terms' => $hang);
-        $q->set('tax_query', $tax);
+/** Khung bộ lọc tích chọn ở cột trái (tích nhiều mục được, kết hợp với các bộ lọc khác). */
+function ml_khung_loc($tham_so)
+{
+    $l    = ml_bo_loc()[$tham_so];
+    $chon = ml_dang_chon($tham_so);
+    $dem  = ml_dem_theo_muc($tham_so);
+    if (!$dem && !$chon) {
+        return;
     }
+    $goc = preg_replace('#/page/\d+/?#', '/', remove_query_arg(array($tham_so, 'paged', 'product-page')));
+    foreach ($chon as $slug) {   // mục đang chọn nhưng 0 sản phẩm vẫn hiện để bỏ chọn được
+        if (!isset($dem[$slug]) && ($t = get_term_by('slug', $slug, $l[0]))) {
+            $dem[$slug] = array($t->name, 0, 0);
+        }
+    }
+    echo '<div class="ml-side-box ml-price-filter ml-brand-filter"><h3>' . esc_html($l[1]) . '</h3><ul>';
+    foreach ($dem as $slug => $d) {
+        $co  = in_array($slug, $chon, true);
+        $moi = $co ? array_values(array_diff($chon, array($slug))) : array_merge($chon, array($slug));
+        $url = $moi ? add_query_arg($tham_so, implode(',', $moi), $goc) : $goc;
+        echo '<li' . ($co ? ' class="is-active"' : '') . '><a href="' . esc_url($url) . '" rel="nofollow"' . ($co ? ' aria-current="true"' : '') . '>';
+        echo '<span class="ml-check" aria-hidden="true">' . ($co ? ml_icon('check', 14) : '') . '</span>' . esc_html($d[0]) . ' <small>(' . $d[1] . ')</small></a></li>';
+    }
+    echo '</ul>';
+    if ($chon) {
+        echo '<a class="ml-filter-clear" href="' . esc_url($goc) . '">' . esc_html($l[2]) . '</a>';
+    }
+    echo '</div>';
+}
+
+/** Áp các bộ lọc tích chọn vào danh sách sản phẩm của trang. */
+add_action('woocommerce_product_query', function ($q) {
+    $tax = (array) $q->get('tax_query');
+    foreach (ml_bo_loc() as $ts => $l) {
+        if ($chon = ml_dang_chon($ts)) {
+            $tax[] = array('taxonomy' => $l[0], 'field' => 'slug', 'terms' => $chon);
+        }
+    }
+    $q->set('tax_query', $tax);
 });
 
-/** Trang đang lọc (giá / hãng) là bản trùng của trang danh mục → không cho Google lập chỉ mục. */
+/** Trang đang lọc là bản trùng của trang danh mục → không cho Google lập chỉ mục. */
 add_filter('wp_robots', function ($r) {
-    if (isset($_GET['thuong-hieu']) || isset($_GET['min_price']) || isset($_GET['max_price'])) {
+    if (isset($_GET['thuong-hieu']) || isset($_GET['loai']) || isset($_GET['min_price']) || isset($_GET['max_price'])) {
         $r['noindex'] = true;
     }
     return $r;
@@ -407,6 +453,8 @@ function ml_shop_sidebar()
     }
     echo '</ul></div>';
 
+    ml_khung_loc('loai');   // chỉ hiện khi trang có camera đã phân loại
+
     // Lọc theo giá: bấm để chọn, bấm lần nữa để bỏ (mỗi lần một khoảng)
     $dang_chon = array(isset($_GET['min_price']) ? (int) $_GET['min_price'] : -1, isset($_GET['max_price']) ? (int) $_GET['max_price'] : -1);
     $dem       = ml_dem_theo_gia();
@@ -445,30 +493,7 @@ function ml_shop_sidebar()
             echo '</ul></div>';
         }
     } else {
-        // Lọc theo hãng trong danh mục đang xem: tích nhiều hãng được, kết hợp với lọc giá
-        $chon = ml_hang_dang_chon();
-        $dem  = ml_dem_theo_hang();
-        $goc  = preg_replace('#/page/\d+/?#', '/', remove_query_arg(array('thuong-hieu', 'paged', 'product-page')));
-        if ($dem || $chon) {
-            echo '<div class="ml-side-box ml-price-filter ml-brand-filter"><h3>Thương hiệu</h3><ul>';
-            foreach ($chon as $slug) {   // hãng đang chọn nhưng 0 sản phẩm vẫn hiện để bỏ chọn được
-                if (!isset($dem[$slug]) && ($t = get_term_by('slug', $slug, 'product_brand'))) {
-                    $dem[$slug] = array($t->name, 0);
-                }
-            }
-            foreach ($dem as $slug => $d) {
-                $co   = in_array($slug, $chon, true);
-                $moi  = $co ? array_values(array_diff($chon, array($slug))) : array_merge($chon, array($slug));
-                $url  = $moi ? add_query_arg('thuong-hieu', implode(',', $moi), $goc) : $goc;
-                echo '<li' . ($co ? ' class="is-active"' : '') . '><a href="' . esc_url($url) . '" rel="nofollow"' . ($co ? ' aria-current="true"' : '') . '>';
-                echo '<span class="ml-check" aria-hidden="true">' . ($co ? ml_icon('check', 14) : '') . '</span>' . esc_html($d[0]) . ' <small>(' . $d[1] . ')</small></a></li>';
-            }
-            echo '</ul>';
-            if ($chon) {
-                echo '<a class="ml-filter-clear" href="' . esc_url($goc) . '">Bỏ lọc thương hiệu</a>';
-            }
-            echo '</div>';
-        }
+        ml_khung_loc('thuong-hieu');
     }
 
     $hotline = ml_opt('ml_hotline');

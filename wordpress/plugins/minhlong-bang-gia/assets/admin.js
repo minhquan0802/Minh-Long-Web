@@ -14,6 +14,24 @@
     });
   });
 
+  // Bấm ô số → mở phần chi tiết bên dưới (ô nhãn: lọc sẵn bảng toàn bộ sản phẩm)
+  document.querySelectorAll('a.ml-bg-o').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var dich = document.querySelector(a.getAttribute('href'));
+      if (!dich) return;
+      e.preventDefault();
+      dich.open = true;
+      if (a.dataset.tim !== undefined) {
+        var o = dich.querySelector('input[data-loc]');
+        if (o) {
+          o.value = a.dataset.tim;
+          o.dispatchEvent(new Event('input'));
+        }
+      }
+      dich.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
   var khung = document.getElementById('ml-bg-chay');
   if (!khung || typeof mlBg === 'undefined') return;
 

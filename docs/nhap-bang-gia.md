@@ -99,6 +99,13 @@ Excel nhà cung cấp ──► [Bộ chuyển đổi riêng từng hãng] ─�
    > 12 sản phẩm mới · 37 đổi giá (IPC-A32EP-L: 1.050.000 → 1.069.000) · 5 ngừng kinh doanh · 3 dòng lỗi (thiếu mã)
 
    Bấm **Xác nhận** mới ghi. Trước khi ghi: tự sao lưu + lưu giá cũ để **hoàn tác**.
+6. **Loại camera** (bộ lọc "Loại camera" ở trang sản phẩm; quản lý ở **Sản phẩm → Loại camera**):
+   - Mỗi loại có **từ khoá nhận diện** + **thứ tự hiển thị**. Khi nhập, camera (tên bắt đầu "Camera") tự gán loại
+     theo từ khoá trong tên (từ khoá dài hơn ưu tiên: "speed dome" → PTZ thắng "dome" → bán cầu); không khớp thì
+     đoán theo mã Hikvision (`DS-2DE` PTZ, `DS-2CD?T/0` thân, `DS-2CD?1/3/5` bán cầu, `DS-2CE1` thân, `DS-2CE5/7` bán cầu).
+   - Loại nhân viên tích tay trong trang sửa sản phẩm **giữ nguyên** (so với loại máy gán lần trước, meta `_ml_loai_may`).
+   - Không đoán được → để trống; phần xem trước có ô "camera chưa rõ loại" + danh sách mã.
+   - Thêm loại / sửa từ khoá xong → bấm **"Phân loại lại camera"** ở trang Nhập bảng giá để áp cho camera đã có.
 
 ## Ảnh
 

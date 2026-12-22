@@ -48,6 +48,8 @@ class ML_Bang_Gia
     const DANH_MUC_MO_TA = array(
         '/^(bộ chia nguồn|adaptor|adapter|nguồn)/iu'                 => 'Phụ kiện > Nguồn',
         '/^(thẻ nhớ)/iu'                                             => 'Phụ kiện > Thẻ nhớ',
+        '/^(switch)/iu'                                              => 'Thiết bị mạng > Switch',
+        '/^(bàn điều khiển|bàn phím điều khiển)/iu'                  => 'Phụ kiện > Bàn điều khiển',
         '/^(chân đế|giá đỡ|chân treo)/iu'                            => 'Phụ kiện > Chân đế',
         '/^(bộ thu phát|bộ bắn|access point|bộ phát wifi)/iu'        => 'Thiết bị mạng > Thiết bị Wifi',
     );
@@ -192,7 +194,7 @@ class ML_Bang_Gia
                 'dong'       => $dong,
                 'sheet'      => $sheet,
                 'nguon'      => $nguon,
-                'danh_muc'   => self::danh_muc($sheet, $mo_ta, $nhom),
+                'danh_muc'   => self::danh_muc($sheet, $mo_ta, $nhom, $ma),
                 'dong_excel' => $r,
             ));
             $this->them($sp);
@@ -342,7 +344,7 @@ class ML_Bang_Gia
             $mo_ta = $k['ten'] . "\n" . implode("\n", $k['dong']);
             $this->them($this->tao_sp($k['ma'], $hang, $mo_ta, array(
                 'gia' => self::gia($k['gia']), 'gia_so_luong' => null, 'tinh_trang' => '', 'bao_hanh' => '', 'ten_goi' => '',
-                'dong' => '', 'sheet' => $sheet, 'nguon' => $nguon, 'danh_muc' => self::danh_muc($sheet, $mo_ta, ''), 'dong_excel' => $k['r'],
+                'dong' => '', 'sheet' => $sheet, 'nguon' => $nguon, 'danh_muc' => self::danh_muc($sheet, $mo_ta, '', $k['ma']), 'dong_excel' => $k['r'],
             )));
             $dong_sp[$k['r']] = $k['ma'];
         }
@@ -571,8 +573,12 @@ class ML_Bang_Gia
         return $map[$up] ?? mb_convert_case(mb_strtolower($v), MB_CASE_TITLE);
     }
 
-    public static function danh_muc($sheet, $mo_ta, $nhom)
+    public static function danh_muc($sheet, $mo_ta, $nhom, $ma = '')
     {
+        // Bàn điều khiển Hikvision (DS-1xxxKI) nằm lẫn trong sheet camera, có mã mô tả không ghi "Bàn điều khiển"
+        if (preg_match('/^DS-1\d{3}KI/i', (string) $ma)) {
+            return 'Phụ kiện > Bàn điều khiển';
+        }
         $dau = self::tach_dong($mo_ta)[0] ?? '';
         foreach (self::DANH_MUC_MO_TA as $re => $dm) {
             if (preg_match($re, $dau)) {
