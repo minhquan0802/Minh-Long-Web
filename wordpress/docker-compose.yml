@@ -1,6 +1,6 @@
 # WordPress (PHP 8.4 + MariaDB) — môi trường soạn & thử trên máy, giống hosting AZDIGI (cPanel, PHP 8.4)
 # Bật:  docker compose up -d     (trong thư mục wordpress/)
-# Mở:   http://localhost:3000  — hoặc https://minhquan0802.id.vn qua Cloudflare Tunnel
+# Mở:   http://localhost:3000   (bản thử trên host: https://minhquan0802.id.vn; kéo nội dung host về: bash keo-tu-host.sh)
 name: minhlong-wp
 
 services:

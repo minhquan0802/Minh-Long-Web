@@ -66,7 +66,7 @@ add_action('woocommerce_single_product_summary', function () {
     $hotline = ml_opt('ml_hotline');
     echo '<div class="ml-buy-box">';
     echo '<a class="ml-btn ml-btn-red ml-btn-lg" href="' . esc_attr(ml_tel($hotline)) . '">' . ml_icon('phone', 20) . '<span><strong>Gọi đặt hàng ' . esc_html($hotline) . '</strong><small>Tư vấn miễn phí, báo giá theo số lượng</small></span></a>';
-    echo '<a class="ml-btn ml-btn-zalo ml-btn-lg" href="' . esc_url(ml_zalo_link()) . '" target="_blank" rel="noopener" data-ml-zalo-msg="' . esc_attr(ml_zalo_product_msg()) . '">' . ml_icon('message', 20) . '<span><strong>Chat Zalo</strong><small>Tự copy thông tin sản phẩm, dán vào Zalo để gửi</small></span></a>';
+    echo '<a class="ml-btn ml-btn-zalo ml-btn-lg" href="' . esc_url(ml_zalo_link()) . '" target="_blank" rel="noopener" data-ml-zalo-msg="' . esc_attr(ml_zalo_product_msg()) . '">' . ml_icon('message', 20) . '<span><strong>Chat Zalo</strong><small>Tự copy thông tin sản phẩm vào bộ nhớ tạm, dán vào Zalo để gửi</small></span></a>';
     echo '</div>';
     // Nút mua trên sàn: gọn, cùng một hàng
     $links = ml_market_links();
